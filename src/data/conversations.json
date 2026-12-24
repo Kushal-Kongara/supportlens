@@ -1,0 +1,382 @@
+[
+  {
+    "id": "conv_001",
+    "agentId": "agt_01",
+    "channel": "chat",
+    "createdAt": "2026-12-01T09:14:00Z",
+    "messages": [
+      {
+        "id": "msg_001_01",
+        "role": "customer",
+        "content": "Hi, I received my order #48213 yesterday but the blender jar is cracked. I'd like a refund please.",
+        "timestamp": "2026-12-01T09:14:05Z"
+      },
+      {
+        "id": "msg_001_02",
+        "role": "agent",
+        "content": "I'm really sorry the blender arrived damaged — that's not the experience we want for you. I can see order #48213 here. Could you share a photo of the crack so I can attach it to the claim?",
+        "timestamp": "2026-12-01T09:15:10Z"
+      },
+      {
+        "id": "msg_001_03",
+        "role": "customer",
+        "content": "Sure, just uploaded it.",
+        "timestamp": "2026-12-01T09:17:42Z"
+      },
+      {
+        "id": "msg_001_04",
+        "role": "agent",
+        "content": "Thank you, got it. I've issued a full refund of $89.99 to your original Visa card ending in 4417. It usually appears within 3–5 business days. You don't need to send the blender back — please recycle it safely. Is there anything else I can help with?",
+        "timestamp": "2026-12-01T09:19:03Z"
+      },
+      {
+        "id": "msg_001_05",
+        "role": "customer",
+        "content": "That's great, thanks for making it easy!",
+        "timestamp": "2026-12-01T09:19:40Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_002",
+    "agentId": "agt_02",
+    "channel": "chat",
+    "createdAt": "2026-12-01T14:02:00Z",
+    "messages": [
+      {
+        "id": "msg_002_01",
+        "role": "customer",
+        "content": "I bought a jacket (order #48390) 12 days ago and it doesn't fit. Your site says 30-day returns. How do I get a refund?",
+        "timestamp": "2026-12-01T14:02:11Z"
+      },
+      {
+        "id": "msg_002_02",
+        "role": "agent",
+        "content": "we dont do refunds on clothing",
+        "timestamp": "2026-12-01T14:06:48Z"
+      },
+      {
+        "id": "msg_002_03",
+        "role": "customer",
+        "content": "The return policy page doesn't say anything about clothing being excluded. Can you check?",
+        "timestamp": "2026-12-01T14:07:30Z"
+      },
+      {
+        "id": "msg_002_04",
+        "role": "agent",
+        "content": "Its policy. You can get store credit maybe. Anything else?",
+        "timestamp": "2026-12-01T14:11:02Z"
+      },
+      {
+        "id": "msg_002_05",
+        "role": "customer",
+        "content": "This is really frustrating. I'll dispute it with my bank then.",
+        "timestamp": "2026-12-01T14:11:55Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_003",
+    "agentId": "agt_03",
+    "channel": "email",
+    "createdAt": "2026-12-02T08:30:00Z",
+    "messages": [
+      {
+        "id": "msg_003_01",
+        "role": "customer",
+        "content": "Hello,\n\nI was charged twice for my order #48455 — two charges of $142.50 on Dec 1 on my Mastercard. Please fix this.\n\nThanks,\nPriya",
+        "timestamp": "2026-12-02T08:30:00Z"
+      },
+      {
+        "id": "msg_003_02",
+        "role": "agent",
+        "content": "Hi Priya,\n\nThank you for flagging this, and I'm sorry for the worry. I checked our payment records and confirmed that order #48455 was captured twice due to a checkout retry on our side.\n\nI've refunded the duplicate charge of $142.50 (refund reference RF-20931). Depending on your bank it can take 5–7 business days to show on your statement. Your order itself is unaffected and is scheduled to ship tomorrow.\n\nIf the refund hasn't appeared by Dec 11, just reply to this email and I'll follow up with our payments team directly.\n\nBest regards,\nDaniel",
+        "timestamp": "2026-12-02T10:05:00Z"
+      },
+      {
+        "id": "msg_003_03",
+        "role": "customer",
+        "content": "Thanks Daniel, really appreciate the clear explanation.",
+        "timestamp": "2026-12-02T10:41:00Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_004",
+    "agentId": "agt_02",
+    "channel": "chat",
+    "createdAt": "2026-12-02T16:20:00Z",
+    "messages": [
+      {
+        "id": "msg_004_01",
+        "role": "customer",
+        "content": "I see two charges of $59.00 for my subscription this month. Why was I billed twice?",
+        "timestamp": "2026-12-02T16:20:09Z"
+      },
+      {
+        "id": "msg_004_02",
+        "role": "agent",
+        "content": "One is probably a pending authorization. It will go away.",
+        "timestamp": "2026-12-02T16:24:31Z"
+      },
+      {
+        "id": "msg_004_03",
+        "role": "customer",
+        "content": "Both say 'posted', not pending. It's been 4 days.",
+        "timestamp": "2026-12-02T16:25:14Z"
+      },
+      {
+        "id": "msg_004_04",
+        "role": "agent",
+        "content": "Then you should contact your bank, we can't see bank-side stuff.",
+        "timestamp": "2026-12-02T16:29:50Z"
+      },
+      {
+        "id": "msg_004_05",
+        "role": "customer",
+        "content": "So you're not even going to check your own billing system?",
+        "timestamp": "2026-12-02T16:30:22Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_005",
+    "agentId": "agt_04",
+    "channel": "chat",
+    "createdAt": "2026-12-03T11:45:00Z",
+    "messages": [
+      {
+        "id": "msg_005_01",
+        "role": "customer",
+        "content": "I can't log in. The password reset email never arrives.",
+        "timestamp": "2026-12-03T11:45:03Z"
+      },
+      {
+        "id": "msg_005_02",
+        "role": "agent",
+        "content": "Sorry about that — let's get you back in. For security, could you confirm the email address on the account and the last 4 digits of the card used on your most recent order?",
+        "timestamp": "2026-12-03T11:46:00Z"
+      },
+      {
+        "id": "msg_005_03",
+        "role": "customer",
+        "content": "It's sam.okafor@example.com and the card ends in 2208.",
+        "timestamp": "2026-12-03T11:47:12Z"
+      },
+      {
+        "id": "msg_005_04",
+        "role": "agent",
+        "content": "Thanks, Sam, that matches. I can see our earlier reset emails were blocked by your mail provider's spam filter. I've just sent a fresh reset link that's valid for 30 minutes — please check your spam or junk folder too. Never share the link or your new password with anyone, including us.",
+        "timestamp": "2026-12-03T11:49:30Z"
+      },
+      {
+        "id": "msg_005_05",
+        "role": "customer",
+        "content": "Found it in spam, I'm in now. Thank you!",
+        "timestamp": "2026-12-03T11:53:08Z"
+      },
+      {
+        "id": "msg_005_06",
+        "role": "agent",
+        "content": "Glad to hear it! To avoid this next time, you can add support@example.com to your contacts. Have a great day.",
+        "timestamp": "2026-12-03T11:53:50Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_006",
+    "agentId": "agt_05",
+    "channel": "phone",
+    "createdAt": "2026-12-03T15:10:00Z",
+    "messages": [
+      {
+        "id": "msg_006_01",
+        "role": "customer",
+        "content": "Hi, I need to reset the password on my account. The email is j.reyes@example.com.",
+        "timestamp": "2026-12-03T15:10:20Z"
+      },
+      {
+        "id": "msg_006_02",
+        "role": "agent",
+        "content": "Sure. What's your current password? I'll log in and change it for you.",
+        "timestamp": "2026-12-03T15:10:45Z"
+      },
+      {
+        "id": "msg_006_03",
+        "role": "customer",
+        "content": "Uh, I don't remember it, that's why I'm calling. It might be Summer2024 or something.",
+        "timestamp": "2026-12-03T15:11:10Z"
+      },
+      {
+        "id": "msg_006_04",
+        "role": "agent",
+        "content": "Ok no problem, I'll just change the email on the account to whatever you want and you can reset from there. What email should I use?",
+        "timestamp": "2026-12-03T15:11:40Z"
+      },
+      {
+        "id": "msg_006_05",
+        "role": "customer",
+        "content": "Oh, okay. Use jr.newmail@example.com.",
+        "timestamp": "2026-12-03T15:12:05Z"
+      },
+      {
+        "id": "msg_006_06",
+        "role": "agent",
+        "content": "Done, the email is changed. You should be good.",
+        "timestamp": "2026-12-03T15:12:50Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_007",
+    "agentId": "agt_03",
+    "channel": "email",
+    "createdAt": "2026-12-04T07:55:00Z",
+    "messages": [
+      {
+        "id": "msg_007_01",
+        "role": "customer",
+        "content": "Please close my account and delete my personal data. I won't be using the service anymore.",
+        "timestamp": "2026-12-04T07:55:00Z"
+      },
+      {
+        "id": "msg_007_02",
+        "role": "agent",
+        "content": "Hi,\n\nI'm sorry to see you go, and I can take care of this for you. Before I proceed, here's what will happen:\n\n1. Your account will be closed immediately and you'll no longer be able to log in.\n2. Your personal data will be permanently deleted within 30 days.\n3. Order and invoice records are kept for 7 years because tax law requires it, but they won't be used for marketing.\n4. Your remaining store credit of $12.40 will be refunded to your original payment method.\n\nTo confirm it's really you, please reply from this email address with the word CONFIRM and I'll close the account the same day.\n\nKind regards,\nDaniel",
+        "timestamp": "2026-12-04T09:20:00Z"
+      },
+      {
+        "id": "msg_007_03",
+        "role": "customer",
+        "content": "CONFIRM",
+        "timestamp": "2026-12-04T09:48:00Z"
+      },
+      {
+        "id": "msg_007_04",
+        "role": "agent",
+        "content": "Thank you. Your account is now closed, the $12.40 refund has been issued, and data deletion is scheduled. You'll receive a final confirmation email once deletion completes. All the best.",
+        "timestamp": "2026-12-04T10:02:00Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_008",
+    "agentId": "agt_05",
+    "channel": "chat",
+    "createdAt": "2026-12-05T13:30:00Z",
+    "messages": [
+      {
+        "id": "msg_008_01",
+        "role": "customer",
+        "content": "My order #48602 was supposed to arrive Dec 2. Tracking hasn't updated in 5 days. Where is it?",
+        "timestamp": "2026-12-05T13:30:14Z"
+      },
+      {
+        "id": "msg_008_02",
+        "role": "agent",
+        "content": "Shipping is busy this time of year. It'll come.",
+        "timestamp": "2026-12-05T13:36:02Z"
+      },
+      {
+        "id": "msg_008_03",
+        "role": "customer",
+        "content": "It's a birthday gift for Saturday. Can you at least check with the carrier or tell me if it's lost?",
+        "timestamp": "2026-12-05T13:36:50Z"
+      },
+      {
+        "id": "msg_008_04",
+        "role": "agent",
+        "content": "I can't do anything until it's 14 days late. Thanks for contacting us!",
+        "timestamp": "2026-12-05T13:41:33Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_009",
+    "agentId": "agt_04",
+    "channel": "phone",
+    "createdAt": "2026-12-05T17:05:00Z",
+    "messages": [
+      {
+        "id": "msg_009_01",
+        "role": "customer",
+        "content": "Hi, my order #48633 shows 'delayed' and I need it by Friday for a trip.",
+        "timestamp": "2026-12-05T17:05:12Z"
+      },
+      {
+        "id": "msg_009_02",
+        "role": "agent",
+        "content": "I understand, let me look right now. Okay — the carrier reports a weather delay at their Denver hub, and the new estimate is Monday, which misses your Friday deadline.",
+        "timestamp": "2026-12-05T17:06:30Z"
+      },
+      {
+        "id": "msg_009_03",
+        "role": "agent",
+        "content": "Here's what I can do: I'll ship a replacement today with free overnight delivery so it arrives Thursday, and when the original arrives you can refuse it or use the prepaid return label I'll email you. Would that work?",
+        "timestamp": "2026-12-05T17:07:15Z"
+      },
+      {
+        "id": "msg_009_04",
+        "role": "customer",
+        "content": "Yes, that would be perfect.",
+        "timestamp": "2026-12-05T17:07:40Z"
+      },
+      {
+        "id": "msg_009_05",
+        "role": "agent",
+        "content": "Done. The replacement is order #48701 and you'll get a tracking number by email within the hour. I've also added a note to check in with you Thursday morning. Anything else?",
+        "timestamp": "2026-12-05T17:09:05Z"
+      },
+      {
+        "id": "msg_009_06",
+        "role": "customer",
+        "content": "No, that's everything. Thank you so much.",
+        "timestamp": "2026-12-05T17:09:30Z"
+      }
+    ]
+  },
+  {
+    "id": "conv_010",
+    "agentId": "agt_01",
+    "channel": "chat",
+    "createdAt": "2026-12-06T10:00:00Z",
+    "messages": [
+      {
+        "id": "msg_010_01",
+        "role": "customer",
+        "content": "I want to cancel my Premium subscription, effective now.",
+        "timestamp": "2026-12-06T10:00:07Z"
+      },
+      {
+        "id": "msg_010_02",
+        "role": "agent",
+        "content": "Before you go, did you know Premium members save an average of $200 a year? I can give you 50% off for the next 3 months!",
+        "timestamp": "2026-12-06T10:01:20Z"
+      },
+      {
+        "id": "msg_010_03",
+        "role": "customer",
+        "content": "No thanks. Please just cancel it.",
+        "timestamp": "2026-12-06T10:01:45Z"
+      },
+      {
+        "id": "msg_010_04",
+        "role": "agent",
+        "content": "What if I pause it for 2 months instead? You'd keep all your saved preferences and free shipping history.",
+        "timestamp": "2026-12-06T10:02:50Z"
+      },
+      {
+        "id": "msg_010_05",
+        "role": "customer",
+        "content": "I've asked twice. Cancel it.",
+        "timestamp": "2026-12-06T10:03:12Z"
+      },
+      {
+        "id": "msg_010_06",
+        "role": "agent",
+        "content": "I've paused your subscription. You can cancel fully from the account settings page if you still want to after the pause.",
+        "timestamp": "2026-12-06T10:04:30Z"
+      }
+    ]
+  }
+]
