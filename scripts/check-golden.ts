@@ -255,9 +255,10 @@ describe("labels never reach the evaluator", () => {
     }
   });
 
-  it("no application module imports the golden dataset", () => {
+  it("only the benchmark (which scores results after evaluation) imports the golden dataset", () => {
     const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((f) => /\.tsx?$/.test(f) && !["lib/golden.ts", "lib/schemas/golden.ts"].includes(f))
+      .filter((f) => !f.startsWith("lib/benchmark/"))
       .filter((f) => /golden/.test(readFileSync(join("src", f), "utf8")));
     assert.deepEqual(sources, []);
   });

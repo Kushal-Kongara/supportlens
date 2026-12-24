@@ -10,13 +10,15 @@
     "typecheck": "tsc --noEmit",
     "check:data": "tsx scripts/check-data.ts",
     "check:evaluation": "tsx --test scripts/check-evaluation.ts",
-    "check": "npm run check:data && npm run check:evaluation && npm run check:gemini && npm run check:judge && npm run check:api && npm run check:golden",
+    "check": "npm run check:data && npm run check:evaluation && npm run check:gemini && npm run check:judge && npm run check:api && npm run check:golden && npm run check:benchmark",
     "check:gemini": "tsx --conditions=react-server --test scripts/check-gemini.ts",
     "smoke:gemini": "tsx --conditions=react-server scripts/gemini-smoke.ts",
     "check:judge": "tsx --conditions=react-server --test scripts/check-judge.ts",
     "evaluate:conversation": "tsx --conditions=react-server scripts/evaluate-conversation.ts",
     "check:api": "tsx --conditions=react-server --test scripts/check-api.ts",
-    "check:golden": "tsx --conditions=react-server --test scripts/check-golden.ts"
+    "check:golden": "tsx --conditions=react-server --test scripts/check-golden.ts",
+    "check:benchmark": "tsx --conditions=react-server --test scripts/check-benchmark.ts",
+    "benchmark": "tsx --conditions=react-server scripts/benchmark.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

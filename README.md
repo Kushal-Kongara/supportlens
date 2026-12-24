@@ -185,6 +185,42 @@ contrast pairs that differ in one decisive detail (`conv_004` and `conv_015`,
 **Known gaps:** 18 cases is small. All conversations are synthetic and short, and all
 are in English. `POL-REF-002` (damaged items) has no violating case.
 
+## Benchmark
+
+Measures the evaluator against the golden dataset. **Opt-in and billed:** one live
+Gemini request per case, run one at a time, with no retries.
+
+```bash
+npm run benchmark                                   # print the plan; sends nothing
+npm run benchmark -- --yes                          # all 18 cases
+npm run benchmark -- --yes --cases gold_006,gold_014
+npm run benchmark -- --yes --json > report.json
+```
+
+Results are reported in **two groups**: human-reviewed labels (use these) and
+provisional labels pending review (indicative only). Each group shows its own sample
+size and error count. The run refuses to start if the golden dataset is stale, and it
+stops on configuration errors. Other per-case failures are recorded and shown, never
+dropped silently.
+
+| Metric | Definition |
+|---|---|
+| Verdict accuracy | Share of completed cases whose verdict is one of the case's `expectedVerdicts` |
+| Violation precision | TP / (TP + FP): of the policies reported, how many were really breached |
+| Violation recall | TP / (TP + FN): of the required breaches, how many were found |
+| F1 | Harmonic mean of precision and recall |
+| Evidence match | Share of true positives whose finding cites a golden evidence message |
+| Latency | Mean, median and max per request, measured by the client |
+| Tokens | Input, output, thinking and total, as reported by the provider |
+
+Violations are compared per policy. A reported **acceptable** violation counts as
+neither a true positive nor a false positive. Counts are summed across cases before
+dividing (micro-averaging). A metric whose denominator is 0 shows `n/a`, not 0% or
+100%.
+
+With 18 cases a single case moves a percentage by 5 or more points, so treat results
+as a smoke test, not a model comparison.
+
 ## Environment variables
 
 Secrets live in `.env.local` (git-ignored). Never commit real keys.
@@ -201,10 +237,11 @@ cp .env.example .env.local   # then fill in GEMINI_API_KEY and GEMINI_MODEL
 ## Checks
 
 ```bash
-npm run check          # all offline checks (data, scoring, mocked Gemini, mocked judge, API, golden dataset): no API calls
+npm run check          # all offline checks (data, scoring, mocked Gemini, mocked judge, API, golden dataset, benchmark): no API calls
 npm run typecheck
 npm run lint
 npm run smoke:gemini   # OPT-IN: real Gemini API calls (may be billed)
 npm run evaluate:conversation -- conv_006          # OPT-IN: evaluate one conversation with Gemini (billed)
 npm run evaluate:conversation -- conv_006 --json   # same, full JSON result
+npm run benchmark -- --yes                         # OPT-IN: benchmark against the golden dataset (billed, 1 request per case)
 ```
