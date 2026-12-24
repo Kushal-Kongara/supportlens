@@ -6,7 +6,8 @@ import { ACCESS_CODE_HEADER } from "@/lib/api/evaluate-contract";
  * Abuse protection for live evaluations (each one is a billed Gemini request).
  *
  * - Access code: when DEMO_ACCESS_CODE is set, live evaluations require it. On
- *   Vercel the code is mandatory: without one, live evaluation is refused.
+ *   Vercel the code is mandatory (without one, live evaluation is refused) unless
+ *   PUBLIC_LIVE_INFERENCE=true opts in to a public demo with no code.
  * - Same-origin: browser requests from other sites are rejected.
  * - Rate limits and a concurrency cap, held in memory. They are best effort:
  *   each server instance counts separately and counters reset on cold start.
@@ -32,7 +33,7 @@ const positiveInt = (value: string | undefined, fallback: number) => {
 export function getProtectionConfig(env: Env = process.env): ProtectionConfig {
   return {
     accessCode: env.DEMO_ACCESS_CODE?.trim() || null,
-    requireAccessCode: Boolean(env.VERCEL),
+    requireAccessCode: Boolean(env.VERCEL) && env.PUBLIC_LIVE_INFERENCE?.trim() !== "true",
     perIp: { limit: positiveInt(env.RATE_LIMIT_PER_IP, 5), windowMs: 10 * 60_000 },
     global: { limit: positiveInt(env.RATE_LIMIT_GLOBAL_PER_HOUR, 60), windowMs: 60 * 60_000 },
     maxConcurrent: positiveInt(env.MAX_CONCURRENT_EVALUATIONS, 2),

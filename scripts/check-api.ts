@@ -329,6 +329,24 @@ describe("live-inference protection", () => {
     assert.equal(vercel.accessCode, "s3cret");
     assert.equal(vercel.perIp.limit, 3);
     assert.equal(vercel.maxConcurrent, 2, "invalid numbers fall back to the default");
+
+    const publicDemo = getProtectionConfig({ VERCEL: "1", PUBLIC_LIVE_INFERENCE: "true" });
+    assert.equal(publicDemo.requireAccessCode, false, "explicit opt-in allows live evaluation without a code");
+    assert.equal(publicDemo.accessCode, null);
+    assert.equal(publicDemo.perIp.limit, 5, "limits still apply");
+    for (const value of ["1", "yes", "TRUE", ""]) {
+      assert.equal(getProtectionConfig({ VERCEL: "1", PUBLIC_LIVE_INFERENCE: value }).requireAccessCode, true, `"${value}" is not an opt-in`);
+    }
+  });
+
+  it("in public mode, still applies validation and limits before any model call", async () => {
+    const client = okJudgement();
+    const handler = handlerWith(client, { accessCode: null, requireAccessCode: false, perIp: { limit: 1, windowMs: 600_000 } });
+    assert.equal((await handler(withHeaders({}, { source: "sample", conversationId: "nope" }))).status, 404);
+    assert.equal((await handler(withHeaders({ "x-real-ip": "203.0.113.9" }))).status, 200);
+    assert.equal((await handler(withHeaders({ "x-real-ip": "203.0.113.9" }))).status, 429);
+    assert.equal((await handler(withHeaders({ Origin: "https://evil.example", Host: "localhost" }))).status, 403);
+    assert.equal(client.calls.length, 1);
   });
 
   it("on Vercel without an access code, refuses live evaluation (503) without calling the model", async () => {

@@ -89,7 +89,8 @@ Checked in this order, before any model call (`src/lib/api/protection.ts`):
 2. **Access code**: when `DEMO_ACCESS_CODE` is set, requests need it in the
    `x-supportlens-access-code` header (compared in constant time). On Vercel the code is
    mandatory: with none configured, live evaluation returns 503 and the site still shows
-   precomputed results.
+   precomputed results. `PUBLIC_LIVE_INFERENCE=true` opts out of this for a public demo:
+   anyone can run live evaluations, still subject to every limit below.
 3. **Validation** (body size, schema, known conversation). Invalid requests are not
    counted against the limits.
 4. **Limits**: per IP (default 5 per 10 minutes), global (default 60 per hour) and
@@ -310,7 +311,8 @@ cp .env.example .env.local   # then fill in GEMINI_API_KEY and GEMINI_MODEL
 | `GEMINI_API_KEY` | Gemini API key (server-only) |
 | `GEMINI_MODEL` | Gemini model ID; list options with `npm run smoke:gemini -- --list-models` |
 | `LLM_PROVIDER` | Command-line scripts only: `gemini` (default) or `ollama`. The app always uses Gemini |
-| `DEMO_ACCESS_CODE` | Code required for live evaluation. Mandatory on Vercel (without it live evaluation is off) |
+| `DEMO_ACCESS_CODE` | Code required for live evaluation. Mandatory on Vercel (without it live evaluation is off) unless `PUBLIC_LIVE_INFERENCE=true` |
+| `PUBLIC_LIVE_INFERENCE` | `true` allows live evaluation on Vercel without an access code (public demo). Limits still apply |
 | `RATE_LIMIT_PER_IP` | Live evaluations per IP per 10 minutes (default 5) |
 | `RATE_LIMIT_GLOBAL_PER_HOUR` | Live evaluations per hour across everyone, per server instance (default 60) |
 | `MAX_CONCURRENT_EVALUATIONS` | Simultaneous live evaluations per instance (default 2) |
