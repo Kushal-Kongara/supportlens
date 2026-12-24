@@ -203,6 +203,15 @@ describe("EvaluationResultSchema", () => {
     verdict: "pass",
     violations: [],
     summary: "Sample result used only to exercise the schema.",
+    coaching: ["Sample recommendation."],
+    metadata: {
+      promptVersion: "test",
+      requestedModel: "fake-model",
+      responseModel: null,
+      latencyMs: 0,
+      finishReason: null,
+      usage: { inputTokens: null, outputTokens: null, thinkingTokens: null, totalTokens: null },
+    },
   };
 
   it("accepts a well-formed result", () => {

@@ -4,15 +4,9 @@
  * Run: npm run check:gemini
  */
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { inspect } from "node:util";
-import {
-  ApiError,
-  FinishReason,
-  GenerateContentResponse,
-  type GenerateContentParameters,
-  type Model,
-} from "@google/genai";
+import { ApiError, FinishReason } from "@google/genai";
 import { z } from "zod";
 import {
   checkModelSupport,
@@ -23,73 +17,18 @@ import {
   getGeminiConfig,
   type GeminiClient,
 } from "@/lib/ai/gemini";
+import {
+  failingClient,
+  fakeClient,
+  installNetworkGuard,
+  makeResponse,
+  rejectsWith,
+  textResponse,
+} from "./helpers/fake-gemini";
 
 const FAKE_KEY = "AIzaFAKE_test_key_0000000000000000000";
 
-// ---------------------------------------------------------------------------
-// Network guard
-// ---------------------------------------------------------------------------
-
-const realFetch = globalThis.fetch;
-let networkAttempts = 0;
-before(() => {
-  globalThis.fetch = (() => {
-    networkAttempts++;
-    throw new Error("Network access is not allowed in mocked tests");
-  }) as typeof fetch;
-});
-after(() => {
-  globalThis.fetch = realFetch;
-  assert.equal(networkAttempts, 0, "a test attempted a real network call");
-});
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function makeResponse(fields: Partial<GenerateContentResponse>): GenerateContentResponse {
-  return Object.assign(new GenerateContentResponse(), fields);
-}
-
-function textResponse(text: string, finishReason = FinishReason.STOP): GenerateContentResponse {
-  return makeResponse({
-    candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason }],
-    modelVersion: "fake-model-001",
-    usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 5, thoughtsTokenCount: 3, totalTokenCount: 20 },
-  });
-}
-
-type FakeClient = GeminiClient & { calls: GenerateContentParameters[] };
-
-function fakeClient(
-  respond: (params: GenerateContentParameters) => Promise<GenerateContentResponse>,
-  model: Partial<Model> = { name: "models/fake-model", supportedActions: ["generateContent", "countTokens"] },
-): FakeClient {
-  const calls: GenerateContentParameters[] = [];
-  return {
-    model: "fake-model",
-    calls,
-    generateContent: (params) => {
-      calls.push(params);
-      return respond(params);
-    },
-    getModel: async () => model as Model,
-    listModels: async () => [model as Model],
-  };
-}
-
-const failingClient = (error: unknown) => fakeClient(() => Promise.reject(error));
-
-async function rejectsWith(promise: Promise<unknown>, code: GeminiError["code"]): Promise<GeminiError> {
-  try {
-    await promise;
-  } catch (error) {
-    assert.ok(error instanceof GeminiError, `expected GeminiError, got ${error}`);
-    assert.equal(error.code, code, error.message);
-    return error;
-  }
-  assert.fail(`expected rejection with code ${code}`);
-}
+installNetworkGuard();
 
 // ---------------------------------------------------------------------------
 // Tests

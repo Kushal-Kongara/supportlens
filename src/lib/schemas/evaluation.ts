@@ -84,17 +84,86 @@ export const PolicyViolationSchema = PolicyFindingSchema.extend({
   severity: SeveritySchema,
 });
 
+const NonEmptyText = z.string().trim().min(1);
+const CoachingSchema = z.array(NonEmptyText).min(1).max(5);
+const TokenCountSchema = z.number().int().min(0).nullable();
+
+/** How an evaluation was produced: needed to reproduce, audit and benchmark it. */
+export const EvaluationMetadataSchema = z.object({
+  promptVersion: NonEmptyText,
+  requestedModel: NonEmptyText,
+  responseModel: NonEmptyText.nullable(),
+  latencyMs: z.number().int().min(0),
+  finishReason: z.string().nullable(),
+  usage: z.object({
+    inputTokens: TokenCountSchema,
+    outputTokens: TokenCountSchema,
+    thinkingTokens: TokenCountSchema,
+    totalTokens: TokenCountSchema,
+  }),
+});
+
 export const EvaluationResultSchema = z.object({
-  conversationId: z.string().trim().min(1),
+  conversationId: NonEmptyText,
   scores: CriterionScoresSchema,
   /** One short justification per criterion, for coaching and auditing. */
-  rationales: z.record(CriterionIdSchema, z.string().trim().min(1)),
+  rationales: z.record(CriterionIdSchema, NonEmptyText),
   /** Weighted score, 0–100, up to two decimal places. */
   overallScore: z.number().min(0).max(100),
   verdict: VerdictSchema,
+  /**
+   * One entry per FINDING, not per policy. The same policy can appear several
+   * times when it was breached in different ways or messages (e.g. 4 findings
+   * across 2 policies). For "which policies were violated", dedupe by policyId.
+   * Finding count does not change the verdict or overall score.
+   */
   violations: z.array(PolicyViolationSchema),
-  summary: z.string().trim().min(1),
+  summary: NonEmptyText,
+  /** Specific, actionable recommendations for the agent. */
+  coaching: CoachingSchema,
+  metadata: EvaluationMetadataSchema,
 });
+
+/** One criterion assessment from the judge: rationale first, so it reasons before scoring. */
+const JudgeCriterionSchema = z.object({ rationale: NonEmptyText, score: ScoreSchema });
+
+/**
+ * Raw response expected from the LLM judge for one conversation.
+ *
+ * Built per request so `policyId` and `messageIds` are enums of the real policy
+ * IDs and of *this* conversation's message IDs. Sent to Gemini as JSON Schema
+ * (constraining what it can write) and used again by Zod to validate the reply,
+ * so fabricated references are rejected either way.
+ *
+ * It deliberately has no overall score, severity or verdict; those are computed
+ * deterministically. Unknown keys the model adds are stripped.
+ */
+export function buildJudgeResponseSchema(policyIds: readonly string[], messageIds: readonly string[]) {
+  if (policyIds.length === 0 || messageIds.length === 0) {
+    throw new TypeError("policyIds and messageIds must be non-empty");
+  }
+  const PolicyIdEnum = z.enum(policyIds as [string, ...string[]]);
+  const MessageIdEnum = z.enum(messageIds as [string, ...string[]]);
+
+  return z.object({
+    findings: z.array(
+      z.object({
+        policyId: PolicyIdEnum,
+        messageIds: z.array(MessageIdEnum).min(1),
+        explanation: NonEmptyText,
+      }),
+    ),
+    // Explicit properties (not z.record) so the JSON Schema uses plain `properties`.
+    criteria: z.object({
+      empathy: JudgeCriterionSchema,
+      communication: JudgeCriterionSchema,
+      policyAdherence: JudgeCriterionSchema,
+      problemResolution: JudgeCriterionSchema,
+    } satisfies Record<z.infer<typeof CriterionIdSchema>, typeof JudgeCriterionSchema>),
+    summary: NonEmptyText,
+    coaching: CoachingSchema,
+  });
+}
 
 export type CriterionId = z.infer<typeof CriterionIdSchema>;
 export type CriterionScores = z.infer<typeof CriterionScoresSchema>;
@@ -103,4 +172,6 @@ export type Criterion = z.infer<typeof CriterionSchema>;
 export type Verdict = z.infer<typeof VerdictSchema>;
 export type PolicyFinding = z.infer<typeof PolicyFindingSchema>;
 export type PolicyViolation = z.infer<typeof PolicyViolationSchema>;
+export type EvaluationMetadata = z.infer<typeof EvaluationMetadataSchema>;
 export type EvaluationResult = z.infer<typeof EvaluationResultSchema>;
+export type JudgeResponse = z.infer<ReturnType<typeof buildJudgeResponseSchema>>;
