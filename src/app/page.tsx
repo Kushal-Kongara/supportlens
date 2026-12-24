@@ -2,6 +2,7 @@ import { Playground } from "@/components/playground/playground";
 import { PolicyViewer } from "@/components/policy-viewer";
 import { loadConversations } from "@/lib/conversations";
 import { loadPolicies } from "@/lib/policies";
+import { loadDemoResults } from "@/lib/demo-results";
 
 /**
  * Server component: loads the synthetic conversations and policies (validated)
@@ -30,11 +31,11 @@ export default function Home() {
         <div className="max-w-prose">
           <h1 className="text-2xl font-semibold tracking-tight">Evaluate a support conversation</h1>
           <p className="mt-2 text-ink-muted">
-            Gemini reviews the agent&apos;s replies against company policy and the scoring rubric. Severity, the overall
+            An AI model reviews the agent&apos;s replies against company policy and the scoring rubric. Severity, the overall
             score and the verdict are calculated from its findings, not chosen by the AI.
           </p>
         </div>
-        <Playground conversations={conversations} policies={policies} />
+        <Playground conversations={conversations} policies={policies} demoResults={loadDemoResults().byConversation} />
         <PolicyViewer policies={policies} />
       </main>
     </>

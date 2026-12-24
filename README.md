@@ -11,7 +11,9 @@ track quality trends without reading every transcript.
 
 ## Status
 
-Early setup. Project scaffolding only — no features yet.
+Working demo: evaluation playground with precomputed and live (Gemini) results, a
+golden dataset, an offline benchmark and a provider-independent model layer. Feature
+scope is frozen for the demo deployment.
 
 ## Tech stack
 
@@ -34,8 +36,16 @@ npm run lint     # lint the codebase
 ## Playground
 
 `npm run dev`, then open http://localhost:3000. Pick a sample conversation or write
-a custom one, then select **Evaluate conversation**. Nothing is evaluated on page load;
-each click is one live, billed Gemini request.
+a custom one. Nothing is evaluated on page load.
+
+- **Precomputed results** (public): sample conversations with a stored result in
+  `src/data/demo-results.json` show it immediately, labelled as precomputed. These are
+  real Gemini outputs, generated once with `npm run generate:demo-results -- --yes`
+  (one billed request per conversation) and validated against the conversations.
+- **Live evaluation** (protected): **Run live evaluation** / **Evaluate conversation**
+  sends one billed Gemini request. On a deployment it needs the access code (see
+  [Deployment](#deployment-vercel)); the browser asks for it on the first 401 and keeps
+  it for the tab.
 
 ### `POST /api/evaluate`
 
@@ -54,21 +64,44 @@ least one customer and one agent message. Custom message IDs are assigned by pos
 | Status | Code | Meaning |
 |---|---|---|
 | 200 | — | `{ ok: true, result }` |
+| 401 | `unauthorized` | Access code missing or wrong (header `x-supportlens-access-code`) |
+| 403 | `forbidden` | Cross-site browser request |
 | 400 | `invalid_json`, `invalid_request` | Malformed or out-of-limits input (field `issues` included) |
 | 404 | `not_found` | Unknown sample conversation |
 | 413 | `payload_too_large` | Body over 64 KB |
 | 415 | `unsupported_media_type` | Not `application/json` |
-| 429 | `rate_limited` | Provider rate limit; honours `Retry-After` |
+| 429 | `rate_limited` | Demo limit (per IP, global, concurrency) or provider rate limit; honours `Retry-After` |
 | 502 | `invalid_ai_response`, `provider_error` | AI output failed validation, or provider error |
-| 503 | `not_configured` | Missing or rejected credentials, or unavailable model |
+| 503 | `not_configured` | Missing or rejected credentials, unavailable model, or (on Vercel) no access code configured |
 | 504 | `timeout` | Provider did not respond in time |
 
 There are no automatic retries, in the server or the UI.
 
-> **Not safe to deploy publicly as-is.** Anyone who can reach `/api/evaluate` can spend
-> your Gemini quota. Before deploying, add authentication, per-user rate limiting and
-> bot protection, and set a spending cap with the provider. The request limits above
-> bound the cost of one request, not the number of requests.
+The API always uses Gemini, whatever `LLM_PROVIDER` says (that variable only affects
+the command-line scripts).
+
+### Live-inference protection
+
+Checked in this order, before any model call (`src/lib/api/protection.ts`):
+
+1. **Same-origin**: cross-site browser requests (foreign `Origin`, or
+   `Sec-Fetch-Site: cross-site`) get 403.
+2. **Access code**: when `DEMO_ACCESS_CODE` is set, requests need it in the
+   `x-supportlens-access-code` header (compared in constant time). On Vercel the code is
+   mandatory: with none configured, live evaluation returns 503 and the site still shows
+   precomputed results.
+3. **Validation** (body size, schema, known conversation). Invalid requests are not
+   counted against the limits.
+4. **Limits**: per IP (default 5 per 10 minutes), global (default 60 per hour) and
+   concurrent evaluations (default 2). Over a limit: 429 with `Retry-After`.
+5. **Cost per request**: input limits above, judge output capped at 2,048 tokens, 60 s
+   Gemini deadline, no retries, function `maxDuration` 75 s.
+
+Limits are held in memory, so they are best effort: each server instance counts
+separately and counts reset on cold start. The hard ceiling is a quota or budget cap
+in Google Cloud / AI Studio for the API key; set one before sharing the URL. Anyone
+with the access code can spend up to the limits above, so share it only with the people
+running the demo.
 
 ### Manual test: browser to Gemini
 
@@ -187,14 +220,16 @@ are in English. `POL-REF-002` (damaged items) has no violating case.
 
 ## Benchmark
 
-Measures the evaluator against the golden dataset. **Opt-in and billed:** one live
-Gemini request per case, run one at a time, with no retries.
+Measures the evaluator against the golden dataset. **Opt-in:** one live model
+request per case (billed for Gemini), run one at a time, with no retries. Recorded
+results are in [docs/benchmark-baselines.md](docs/benchmark-baselines.md).
 
 ```bash
 npm run benchmark                                   # print the plan; sends nothing
 npm run benchmark -- --yes                          # all 18 cases
 npm run benchmark -- --yes --cases gold_006,gold_014
 npm run benchmark -- --yes --json > report.json
+npm run benchmark -- --yes --provider ollama --model llama3.1:8b   # local model
 ```
 
 Results are reported in **two groups**: human-reviewed labels (use these) and
@@ -221,6 +256,47 @@ dividing (micro-averaging). A metric whose denominator is 0 shows `n/a`, not 0% 
 With 18 cases a single case moves a percentage by 5 or more points, so treat results
 as a smoke test, not a model comparison.
 
+## Model providers
+
+Every provider implements one small interface (`src/lib/llm/types.ts`): given the
+system instruction, the prompt and a JSON Schema, return the raw reply with model,
+latency and token metadata. Everything else is shared, so models are compared on
+identical terms: the same prompt (`judge-v1`), the same Zod validation (malformed
+output and invented policy or message IDs are rejected), the same severity rules
+and scoring, the same API error mapping, and the same benchmark.
+
+| Provider | Where it runs | Cost | Notes |
+|---|---|---|---|
+| `gemini` | Google API | Billed per token | Default |
+| `ollama` | Local Ollama server | None | Experimental, command-line only. Data stays on the machine (unless `OLLAMA_BASE_URL` points elsewhere). |
+
+Gemini is the only provider the deployed app uses. Ollama is available to the
+benchmark (`--provider ollama`) and the evaluate script (`LLM_PROVIDER=ollama`). There
+is no automatic routing.
+
+**Ollama: unresolved limitation.** A reported HTTP 500 after 87 s could not be
+reproduced: the same gold_001 request succeeded through the direct API, the benchmark
+CLI and the app (53–124 s each) on a 16 GB Apple M4. That machine was under heavy
+memory pressure (swap 10.6 of 12 GB in use), and llama3.1:8b needs about 7.7 GB at a
+16k context against 5.6 GB at 4k, so a reload or a slow request can exceed the 120 s
+provider timeout. Output quality was also weak: gold_001 got the wrong verdict
+(extra violations). Investigation is paused; treat Ollama results as experimental.
+
+Using Ollama:
+
+```bash
+ollama serve                      # in another terminal (or run the Ollama app)
+ollama pull llama3.1:8b           # one-time download
+npm run benchmark -- --yes --provider ollama --model llama3.1:8b --cases gold_006
+```
+
+Known differences that affect comparisons:
+- Sampling settings are each provider's defaults; neither run is deterministic.
+- Ollama does not report thinking tokens; they count as 0.
+- Local latency depends on hardware, so it is not comparable with hosted latency.
+- Ollama silently truncates prompts longer than its context window, so the provider
+  sets `num_ctx` (16k by default) and rejects replies that fill it.
+
 ## Environment variables
 
 Secrets live in `.env.local` (git-ignored). Never commit real keys.
@@ -233,6 +309,33 @@ cp .env.example .env.local   # then fill in GEMINI_API_KEY and GEMINI_MODEL
 |---|---|
 | `GEMINI_API_KEY` | Gemini API key (server-only) |
 | `GEMINI_MODEL` | Gemini model ID; list options with `npm run smoke:gemini -- --list-models` |
+| `LLM_PROVIDER` | Command-line scripts only: `gemini` (default) or `ollama`. The app always uses Gemini |
+| `DEMO_ACCESS_CODE` | Code required for live evaluation. Mandatory on Vercel (without it live evaluation is off) |
+| `RATE_LIMIT_PER_IP` | Live evaluations per IP per 10 minutes (default 5) |
+| `RATE_LIMIT_GLOBAL_PER_HOUR` | Live evaluations per hour across everyone, per server instance (default 60) |
+| `MAX_CONCURRENT_EVALUATIONS` | Simultaneous live evaluations per instance (default 2) |
+| `OLLAMA_MODEL` | Local model name, e.g. `llama3.1:8b` |
+| `OLLAMA_BASE_URL` | Ollama server (default `http://127.0.0.1:11434`) |
+| `OLLAMA_NUM_CTX` | Context window in tokens (default 16384) |
+
+## Deployment (Vercel)
+
+Secrets stay server-side: they are read only in server code (`server-only` modules),
+never use a `NEXT_PUBLIC_` prefix, and are never sent to the browser.
+
+1. Set a quota or budget cap for the Gemini API key in Google Cloud / AI Studio.
+2. Create the Vercel project and add environment variables (Production):
+   `GEMINI_API_KEY` (sensitive), `GEMINI_MODEL`, `DEMO_ACCESS_CODE` (sensitive).
+   Optionally the three limit variables above.
+   ```bash
+   vercel link
+   vercel env add GEMINI_API_KEY production --sensitive
+   vercel env add GEMINI_MODEL production
+   vercel env add DEMO_ACCESS_CODE production --sensitive
+   ```
+3. Deploy: `vercel deploy --prod`.
+4. Verify: the home page shows precomputed results without a code; `POST /api/evaluate`
+   without the code returns 401; with the code, one live evaluation succeeds.
 
 ## Checks
 
@@ -244,4 +347,5 @@ npm run smoke:gemini   # OPT-IN: real Gemini API calls (may be billed)
 npm run evaluate:conversation -- conv_006          # OPT-IN: evaluate one conversation with Gemini (billed)
 npm run evaluate:conversation -- conv_006 --json   # same, full JSON result
 npm run benchmark -- --yes                         # OPT-IN: benchmark against the golden dataset (billed, 1 request per case)
+npm run generate:demo-results -- --yes             # OPT-IN: regenerate precomputed demo results (billed, 1 request per sample)
 ```

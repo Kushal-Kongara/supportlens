@@ -206,6 +206,7 @@ describe("EvaluationResultSchema", () => {
     coaching: ["Sample recommendation."],
     metadata: {
       promptVersion: "test",
+      provider: "gemini",
       requestedModel: "fake-model",
       responseModel: null,
       latencyMs: 0,

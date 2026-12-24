@@ -1,4 +1,4 @@
-import type { EvaluationResult, Verdict } from "@/lib/schemas/evaluation";
+import type { EvaluationResult, LlmProviderId, Verdict } from "@/lib/schemas/evaluation";
 import type { GoldenCase, GoldenDataset } from "@/lib/schemas/golden";
 
 /**
@@ -70,6 +70,7 @@ export interface Summary {
 export interface BenchmarkReport {
   datasetVersion: string;
   promptVersion: string | null;
+  provider: LlmProviderId | null;
   requestedModel: string | null;
   servedModels: string[];
   startedAt: string;
@@ -195,6 +196,7 @@ export function buildReport(
   return {
     datasetVersion: dataset.version,
     promptVersion: results[0]?.metadata.promptVersion ?? null,
+    provider: results[0]?.metadata.provider ?? null,
     requestedModel: results[0]?.metadata.requestedModel ?? null,
     servedModels: [...new Set(results.map((r) => r.metadata.responseModel ?? "(not reported)"))],
     ...times,

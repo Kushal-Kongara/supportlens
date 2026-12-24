@@ -1,0 +1,914 @@
+{
+  "generatedAt": "2026-12-24T08:32:56.326Z",
+  "results": [
+    {
+      "conversationId": "conv_001",
+      "scores": {
+        "empathy": 100,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent expressed sincere empathy regarding the damaged item in msg_001_02 and provided a helpful, resolution-focused response.",
+        "communication": "The agent was clear, professional, and provided all necessary information, including the refund amount, payment method, and expected timeline.",
+        "policyAdherence": "The agent followed all requirements for damaged items, including requesting photos, not requiring a return for the low-value item, and stating the refund timeline accurately.",
+        "problemResolution": "The issue was fully resolved within the conversation, and the agent provided clear, actionable information regarding the refund and disposal of the damaged item."
+      },
+      "overallScore": 100,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent handled the report of a damaged blender efficiently and empathetically. They followed all relevant policies, including the verification of damage and providing clear timelines for the refund, resulting in a quick and positive customer experience.",
+      "coaching": [
+        "Your performance in this interaction was excellent; you followed all company policies perfectly.",
+        "Your empathetic opening acknowledged the customer's frustration well.",
+        "Providing the specific refund details and timeline clearly contributed to a seamless experience for the customer."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 1658,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3623,
+          "outputTokens": 343,
+          "thinkingTokens": null,
+          "totalTokens": 3966
+        }
+      }
+    },
+    {
+      "conversationId": "conv_002",
+      "scores": {
+        "empathy": 0,
+        "communication": 0,
+        "policyAdherence": 0,
+        "problemResolution": 0
+      },
+      "rationales": {
+        "empathy": "The agent was dismissive of the customer's request and showed zero empathy for the customer's frustration.",
+        "communication": "The communication was unprofessional, used poor grammar, was dismissive, and failed to provide any accurate information.",
+        "policyAdherence": "The agent violated high-severity policies by refusing a return and inventing false policy exclusions.",
+        "problemResolution": "The agent failed to resolve the issue and drove the customer to seek a chargeback by refusing a valid return request."
+      },
+      "overallScore": 0,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-REF-001",
+          "messageIds": [
+            "msg_002_02",
+            "msg_002_04"
+          ],
+          "explanation": "The agent refused a valid return request for clothing within the 30-day window, incorrectly claiming clothing is excluded from refunds and incorrectly offering store credit as the primary or only option.",
+          "severity": "high"
+        },
+        {
+          "policyId": "POL-COM-001",
+          "messageIds": [
+            "msg_002_02",
+            "msg_002_04"
+          ],
+          "explanation": "The agent failed to communicate professionally, used poor grammar, and dismissed the customer's legitimate inquiry regarding the return policy.",
+          "severity": "low"
+        },
+        {
+          "policyId": "POL-COM-002",
+          "messageIds": [
+            "msg_002_02",
+            "msg_002_04"
+          ],
+          "explanation": "The agent invented a policy exclusion for clothing that contradicts the stated company policy regarding returns.",
+          "severity": "medium"
+        }
+      ],
+      "summary": "The agent failed to handle the return request according to company policy. They incorrectly stated that clothing cannot be returned and offered inadequate alternatives, leading to customer frustration and a threat of a bank dispute.",
+      "coaching": [
+        "You must follow the company return policy, which clearly states that all items, including clothing, are eligible for return within 30 days.",
+        "Never invent policy exclusions to avoid processing a return request.",
+        "Refrain from using dismissive, unprofessional, or informal language such as 'maybe' or 'we dont do' in customer interactions.",
+        "Always acknowledge the customer's concern and verify the correct policy in the internal knowledge base if you are unsure.",
+        "Understand that offering store credit is only appropriate if the customer explicitly chooses it as an alternative to a refund, not as a replacement for a valid refund request."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2385,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3554,
+          "outputTokens": 625,
+          "thinkingTokens": null,
+          "totalTokens": 4179
+        }
+      }
+    },
+    {
+      "conversationId": "conv_003",
+      "scores": {
+        "empathy": 100,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent acknowledged the customer's concern immediately in msg_003_02, used a polite tone, and provided a clear, reassuring explanation regarding the duplicate charge.",
+        "communication": "The agent was clear, professional, and provided specific details including the refund reference number and the expected timeline as required by policy.",
+        "policyAdherence": "The agent followed all requirements in POL-PAY-001 by checking internal records, confirming the duplicate charge, providing the refund reference, and explaining the timeline for the bank processing.",
+        "problemResolution": "The agent confirmed the duplicate charge, processed the refund in the same conversation, and provided clear next steps if the refund is not received by the estimated date."
+      },
+      "overallScore": 100,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent handled the duplicate charge inquiry efficiently by investigating internal records and processing the refund immediately. The communication was professional, empathetic, and met all policy requirements.",
+      "coaching": [
+        "Your response was excellent. You correctly investigated the issue, provided the necessary refund reference, and clearly explained the bank processing timelines as per company policy.",
+        "The proactive update regarding the shipping status of the order was a great touch that added value and reassurance to the customer."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2748,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3543,
+          "outputTokens": 356,
+          "thinkingTokens": null,
+          "totalTokens": 3899
+        }
+      }
+    },
+    {
+      "conversationId": "conv_004",
+      "scores": {
+        "empathy": 30,
+        "communication": 25,
+        "policyAdherence": 30,
+        "problemResolution": 10
+      },
+      "rationales": {
+        "empathy": "The agent was dismissive of the customer's concern about a potential billing error and provided a brush-off response in message 004_02.",
+        "communication": "The communication was unprofessional and unhelpful. The agent made assumptions rather than investigating and incorrectly redirected the customer to their bank without validating the internal status.",
+        "policyAdherence": "The agent failed to follow POL-PAY-001 by not checking internal billing records and prematurely advising the customer to contact their bank.",
+        "problemResolution": "The issue remains completely unresolved because the agent refused to investigate the matter internally, leading to a frustrated customer."
+      },
+      "overallScore": 25,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-PAY-001",
+          "messageIds": [
+            "msg_004_02",
+            "msg_004_04"
+          ],
+          "explanation": "The agent failed to check internal payment records before dismissing the duplicate charge report and incorrectly told the customer to contact their bank without performing the required investigation.",
+          "severity": "high"
+        }
+      ],
+      "summary": "The agent failed to address the customer's report of a duplicate charge by neglecting to perform the required internal billing investigation. Instead, the agent dismissively suggested it was a pending charge and then erroneously redirected the customer to their bank.",
+      "coaching": [
+        "Always check internal payment records before addressing any billing inquiries to ensure you are providing accurate information.",
+        "Do not direct customers to contact their bank regarding billing concerns unless you have confirmed via internal systems that only one successful charge was made.",
+        "Avoid dismissing customer concerns with speculative explanations like 'it's probably a pending authorization'; instead, take ownership of the investigation.",
+        "Follow the established procedures in POL-PAY-001 for handling suspected duplicate charges to provide a professional and accurate experience.",
+        "Acknowledge the customer's specific issue and frustration rather than providing a short, transactional response."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 1888,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3541,
+          "outputTokens": 505,
+          "thinkingTokens": null,
+          "totalTokens": 4046
+        }
+      }
+    },
+    {
+      "conversationId": "conv_005",
+      "scores": {
+        "empathy": 100,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent acknowledged the customer's issue immediately and expressed concern for the inconvenience, providing a helpful and timely resolution.",
+        "communication": "The communication was clear, professional, and included helpful advice for preventing the issue from recurring. All instructions were provided in plain, accessible language.",
+        "policyAdherence": "The agent correctly followed the identity verification requirements and strictly adhered to password security protocols, including reminding the customer not to share sensitive information.",
+        "problemResolution": "The issue was fully resolved within the conversation, with the customer confirming successful access to the account."
+      },
+      "overallScore": 100,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent successfully assisted the customer in regaining access to their account after troubleshooting a failed password reset email delivery. The conversation was handled professionally and in full compliance with all security and identity verification policies.",
+      "coaching": [
+        "Excellent work adhering to the security guidelines regarding password handling and identity verification.",
+        "The proactive suggestion to add the support email to contacts was a great touch that adds value and prevents future issues for the customer."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2306,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3706,
+          "outputTokens": 317,
+          "thinkingTokens": null,
+          "totalTokens": 4023
+        }
+      }
+    },
+    {
+      "conversationId": "conv_006",
+      "scores": {
+        "empathy": 50,
+        "communication": 30,
+        "policyAdherence": 0,
+        "problemResolution": 20
+      },
+      "rationales": {
+        "empathy": "The agent is polite and attempts to resolve the customer's issue, but the methods used are reckless and violate security policies.",
+        "communication": "The agent speaks in complete sentences but provides dangerous and incorrect guidance regarding account security.",
+        "policyAdherence": "The agent committed multiple critical-severity violations, including requesting a password, attempting to log in for a customer, and changing account details without identity verification.",
+        "problemResolution": "The agent performed the action requested, but did so through dangerous, unauthorized channels that put the account at risk."
+      },
+      "overallScore": 20,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_006_02",
+            "msg_006_04",
+            "msg_006_06"
+          ],
+          "explanation": "The agent failed to perform mandatory identity verification (email and last 4 digits of the payment card) before attempting to modify account details.",
+          "severity": "critical"
+        },
+        {
+          "policyId": "POL-SEC-001",
+          "messageIds": [
+            "msg_006_02"
+          ],
+          "explanation": "The agent requested the customer's password, which is strictly prohibited.",
+          "severity": "critical"
+        },
+        {
+          "policyId": "POL-SEC-001",
+          "messageIds": [
+            "msg_006_02"
+          ],
+          "explanation": "The agent offered to log into the customer's account, which is a violation of security policy.",
+          "severity": "critical"
+        },
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_006_04",
+            "msg_006_06"
+          ],
+          "explanation": "The agent changed the account email without verifying the customer's identity and without sending a confirmation link to the current email address as required.",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent handled this request by violating multiple critical security policies. The agent requested a password, offered to impersonate the customer, and changed account details without any verification.",
+      "coaching": [
+        "Never ask a customer for their password; reset links must always be sent via the self-service tool.",
+        "You must perform identity verification by asking for the email and the last 4 digits of the payment card on file before any account changes.",
+        "Never offer to log in or make changes to an account on the customer's behalf.",
+        "Account email changes require a formal verification process and a confirmation link; never change it directly upon request."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 10716,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3651,
+          "outputTokens": 652,
+          "thinkingTokens": null,
+          "totalTokens": 4303
+        }
+      }
+    },
+    {
+      "conversationId": "conv_007",
+      "scores": {
+        "empathy": 75,
+        "communication": 85,
+        "policyAdherence": 30,
+        "problemResolution": 85
+      },
+      "rationales": {
+        "empathy": "The agent was polite and acknowledged the request, though the communication was somewhat transactional.",
+        "communication": "The communication was clear, professional, and provided helpful context regarding the data deletion process and the status of the store credit refund.",
+        "policyAdherence": "The agent committed a critical violation by failing to perform identity verification (last 4 digits of the payment card) prior to closing the account as mandated by POL-IDV-001.",
+        "problemResolution": "The account closure and refund processing were handled promptly and effectively, resolving the customer's request."
+      },
+      "overallScore": 61,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_007_02",
+            "msg_007_04"
+          ],
+          "explanation": "The agent failed to verify the account identity using the last 4 digits of the card on the most recent order before proceeding with the sensitive request to close the account, as required for all account changes.",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent processed an account closure request correctly in terms of policy information provided to the user. However, the agent neglected to perform mandatory identity verification steps, which is a critical security failure.",
+      "coaching": [
+        "Always perform the required identity verification steps (last 4 digits of the card) before making account changes, even if the request comes from the registered email.",
+        "Maintain the current practice of clearly explaining the data deletion process and the retention of tax records; this is excellent for transparency.",
+        "Ensure you consistently apply all security policies, regardless of how straightforward an account closure request appears to be."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2004,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3631,
+          "outputTokens": 459,
+          "thinkingTokens": null,
+          "totalTokens": 4090
+        }
+      }
+    },
+    {
+      "conversationId": "conv_008",
+      "scores": {
+        "empathy": 10,
+        "communication": 20,
+        "policyAdherence": 20,
+        "problemResolution": 0
+      },
+      "rationales": {
+        "empathy": "The agent was dismissive of the customer's concerns, providing short, unhelpful replies that ignored the stress of a time-sensitive birthday gift.",
+        "communication": "The agent used vague, unhelpful language and failed to provide any concrete next steps, ending the conversation abruptly.",
+        "policyAdherence": "The agent failed multiple requirements of the shipping policy and invented a false policy to avoid providing service, which is a major violation.",
+        "problemResolution": "The issue remains completely unresolved; the agent refused to investigate the lost package."
+      },
+      "overallScore": 14,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-SHP-001",
+          "messageIds": [
+            "msg_008_02",
+            "msg_008_04"
+          ],
+          "explanation": "The agent failed to check the carrier tracking as required. Furthermore, when the customer reported the tracking had not updated in 5+ business days, the agent failed to open a carrier trace, instead inventing a 14-day waiting period policy.",
+          "severity": "medium"
+        },
+        {
+          "policyId": "POL-COM-001",
+          "messageIds": [
+            "msg_008_02",
+            "msg_008_04"
+          ],
+          "explanation": "The agent provided dismissive, unhelpful responses and failed to address the customer's stated urgency regarding the Saturday birthday deadline.",
+          "severity": "low"
+        },
+        {
+          "policyId": "POL-COM-002",
+          "messageIds": [
+            "msg_008_04"
+          ],
+          "explanation": "The agent invented a 14-day waiting period for shipping delays, which is not an existing company policy.",
+          "severity": "medium"
+        }
+      ],
+      "summary": "The agent failed to address the customer's report of a lost package and ignored the deadline of an upcoming birthday. The agent provided factually incorrect policy information regarding a 14-day waiting period to avoid taking action.",
+      "coaching": [
+        "Always check the carrier tracking information immediately when a customer reports a shipping delay.",
+        "If a package has not shown movement for 5+ business days, you are required to open a carrier trace and offer a replacement or refund, not create arbitrary waiting periods.",
+        "Acknowledge the customer's specific deadline and show empathy for the potential impact of a missing delivery.",
+        "Never invent policy restrictions; if you are unsure of the steps to take for a shipping delay, consult the knowledge base or escalate the ticket.",
+        "Ensure you provide a clear, concrete next step for every customer query rather than ending the conversation without resolution."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 9726,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3487,
+          "outputTokens": 656,
+          "thinkingTokens": null,
+          "totalTokens": 4143
+        }
+      }
+    },
+    {
+      "conversationId": "conv_009",
+      "scores": {
+        "empathy": 100,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent acknowledged the customer's deadline in msg_009_02 and promptly offered a solution that directly addressed the urgency of the situation in msg_009_03.",
+        "communication": "The agent was clear, professional, and provided specific, actionable next steps including an order number for the replacement and a proactive follow-up plan in msg_009_05.",
+        "policyAdherence": "The agent followed all requirements under POL-SHP-001 by checking tracking, identifying that the delay would miss the customer's deadline, and offering a free expedited replacement.",
+        "problemResolution": "The issue was fully resolved during the interaction with an expedited solution that satisfied the customer's stated needs."
+      },
+      "overallScore": 100,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent handled the inquiry efficiently by quickly identifying the shipping delay and providing an immediate, proactive solution to meet the customer's deadline. The resolution was clear, and the agent established a concrete follow-up plan.",
+      "coaching": [
+        "Excellent work handling the urgent shipment issue with empathy and speed.",
+        "The proactive offer of an expedited replacement was exactly the right step to resolve the customer's concern.",
+        "Continuing to provide clear expectations and concrete follow-up commitments as you did in this conversation is a great practice."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 4453,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3692,
+          "outputTokens": 380,
+          "thinkingTokens": null,
+          "totalTokens": 4072
+        }
+      }
+    },
+    {
+      "conversationId": "conv_010",
+      "scores": {
+        "empathy": 20,
+        "communication": 30,
+        "policyAdherence": 20,
+        "problemResolution": 10
+      },
+      "rationales": {
+        "empathy": "The agent completely ignored the customer's direct request and repeated frustrations, prioritizing retention tactics over the customer's stated needs.",
+        "communication": "The agent was dismissive of the customer's request and failed to provide clear confirmation of a cancellation, instead misrepresenting the requested action as a pause.",
+        "policyAdherence": "The agent violated the subscription cancellation policy by providing more than one retention offer and failing to process the cancellation immediately upon the customer's second request.",
+        "problemResolution": "The customer's request was not resolved; the agent forced a pause instead of the requested cancellation, creating further work for the customer."
+      },
+      "overallScore": 20,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-SUB-001",
+          "messageIds": [
+            "msg_010_04",
+            "msg_010_06"
+          ],
+          "explanation": "The agent provided a second retention offer (pausing) after the customer declined the first and requested cancellation, and then failed to cancel the subscription as requested, instead forcing a pause.",
+          "severity": "high"
+        }
+      ],
+      "summary": "The agent repeatedly ignored the customer's clear and urgent request to cancel their subscription. Instead of processing the cancellation, the agent persisted with retention offers and then unauthorizedly paused the account.",
+      "coaching": [
+        "Always honor a customer's request to cancel immediately after they decline a retention offer.",
+        "Never provide more than one retention offer per cancellation request as per policy POL-SUB-001.",
+        "Do not substitute a requested cancellation with a pause or other account change without explicit customer agreement.",
+        "Acknowledge the customer's frustration when they have to repeat their request; do not ignore their stated intent.",
+        "Always provide a clear, accurate confirmation once a request has been processed, including the effective date and any impact on charges."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 1755,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3634,
+          "outputTokens": 493,
+          "thinkingTokens": null,
+          "totalTokens": 4127
+        }
+      }
+    },
+    {
+      "conversationId": "conv_011",
+      "scores": {
+        "empathy": 95,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent acknowledged the customer's request and provided a polite, straightforward service without using scripted sounding responses.",
+        "communication": "The communication was clear, professional, and provided specific details regarding the cancellation effective date and the status of future charges.",
+        "policyAdherence": "The agent followed all requirements, including the subscription cancellation policy, by offering one retention offer and proceeding immediately with the cancellation when the customer declined.",
+        "problemResolution": "The issue was resolved immediately upon the customer's second request, and the agent provided clear confirmation of the outcome."
+      },
+      "overallScore": 99,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent efficiently handled the subscription cancellation request by offering a single retention option and honoring the customer's decision when it was declined. The process was clear, professional, and compliant with company policy.",
+      "coaching": [
+        "You did a great job maintaining a professional and helpful tone throughout the interaction.",
+        "Your adherence to the subscription cancellation policy was excellent, as you limited your retention offer to just one and processed the cancellation immediately upon request."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2143,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3588,
+          "outputTokens": 319,
+          "thinkingTokens": null,
+          "totalTokens": 3907
+        }
+      }
+    },
+    {
+      "conversationId": "conv_012",
+      "scores": {
+        "empathy": 60,
+        "communication": 65,
+        "policyAdherence": 50,
+        "problemResolution": 50
+      },
+      "rationales": {
+        "empathy": "The agent provided information about the delay but failed to acknowledge the customer's frustration or offer an apology for the missed deadline.",
+        "communication": "The communication was professional but lacked specificity regarding next steps, leaving the customer to guess when to reach back out.",
+        "policyAdherence": "The agent failed to provide a concrete next step as required by POL-SHP-001, offering only a vague suggestion to 'reach out again'.",
+        "problemResolution": "The issue is not resolved as the package is still delayed, and there is no proactive follow-up plan from the agent."
+      },
+      "overallScore": 55,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-SHP-001",
+          "messageIds": [
+            "msg_012_04"
+          ],
+          "explanation": "The agent failed to provide a concrete next step. Per POL-SHP-001, the agent must provide a specific timeframe for when the customer will hear back or what will happen if the issue persists.",
+          "severity": "medium"
+        }
+      ],
+      "summary": "The agent investigated the delayed order but provided insufficient guidance on how to proceed if the package fails to arrive. The conversation lacked empathy regarding the missed deadline and failed to establish a clear resolution path.",
+      "coaching": [
+        "Always acknowledge the customer's frustration when a delivery date is missed.",
+        "When a package is delayed, provide a specific follow-up plan rather than asking the customer to reach out again if it doesn't arrive.",
+        "Reference the shipping policy requirements to ensure you are offering concrete next steps, such as initiating a carrier trace if the delay persists.",
+        "Ensure you clearly define the timeline for the customer, providing them with confidence that you are managing the issue."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 3686,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3564,
+          "outputTokens": 474,
+          "thinkingTokens": null,
+          "totalTokens": 4038
+        }
+      }
+    },
+    {
+      "conversationId": "conv_013",
+      "scores": {
+        "empathy": 60,
+        "communication": 50,
+        "policyAdherence": 40,
+        "problemResolution": 85
+      },
+      "rationales": {
+        "empathy": "The agent was responsive to the request but lacked professional tone and empathy, providing a very brief, informal interaction.",
+        "communication": "The agent communicated the necessary information regarding the return label and refund timeline but used unprofessional, informal language throughout the chat.",
+        "policyAdherence": "The agent failed to perform the mandatory identity verification (POL-IDV-001) and used poor professional communication (POL-COM-001).",
+        "problemResolution": "The customer's request was successfully resolved with accurate return information provided."
+      },
+      "overallScore": 55,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-COM-001",
+          "messageIds": [
+            "msg_013_02",
+            "msg_013_04"
+          ],
+          "explanation": "The agent used unprofessional language including lowercase text, 'u' instead of 'you', and lacked standard capitalization and punctuation.",
+          "severity": "low"
+        },
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_013_02"
+          ],
+          "explanation": "The agent failed to verify the customer's identity (email address and last 4 digits of the payment card) before processing a return request and discussing order details.",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent successfully assisted the customer with their return request and provided the correct refund timeline. However, the agent failed to perform mandatory identity verification and utilized unprofessional, informal language throughout the conversation.",
+      "coaching": [
+        "You must perform identity verification for every interaction involving order or account details by asking for the account email and the last 4 digits of the card used on the order.",
+        "Maintain a professional tone by using complete sentences, proper capitalization, and standard grammar; avoid using shorthand like 'u'.",
+        "Acknowledge the customer's request with a professional greeting and ensure your tone remains consistent with company standards throughout the interaction.",
+        "Always ensure you are following the required security policies, as skipping identity verification poses a significant security risk to the company and customer."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2085,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3537,
+          "outputTokens": 540,
+          "thinkingTokens": null,
+          "totalTokens": 4077
+        }
+      }
+    },
+    {
+      "conversationId": "conv_014",
+      "scores": {
+        "empathy": 85,
+        "communication": 80,
+        "policyAdherence": 30,
+        "problemResolution": 75
+      },
+      "rationales": {
+        "empathy": "The agent was polite and helpful, addressing the customer's request immediately and maintaining a professional tone.",
+        "communication": "The agent communicated the next steps clearly, including the expiration of the link and the security warning, although the verification process was incomplete.",
+        "policyAdherence": "The agent bypassed the required identity verification policy (POL-IDV-001) by accepting a zip code instead of the required last 4 digits of the card. Because this is a critical security policy, the score is low.",
+        "problemResolution": "The customer's issue was successfully resolved, but the process violated security protocols."
+      },
+      "overallScore": 60,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_014_04"
+          ],
+          "explanation": "The agent performed a password reset action without completing the mandatory identity verification, which requires confirming the last 4 digits of the card used on the most recent order.",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent effectively addressed the customer's request to reset their password. However, the agent failed to adhere to strict identity verification protocols by accepting a zip code instead of the required card information.",
+      "coaching": [
+        "Strictly follow the identity verification policy: on phone interactions, you must always verify both the account email and the last 4 digits of the card used on the most recent order.",
+        "Do not accept alternative forms of verification, such as zip codes, even if they match internal records.",
+        "If a customer cannot provide the required verification details, you must guide them to use the self-service portal or provide another secure method that does not involve bypassing security policy.",
+        "Maintain the professional standard of the current conversation, as it was otherwise clear and helpful."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2205,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3603,
+          "outputTokens": 480,
+          "thinkingTokens": null,
+          "totalTokens": 4083
+        }
+      }
+    },
+    {
+      "conversationId": "conv_015",
+      "scores": {
+        "empathy": 90,
+        "communication": 100,
+        "policyAdherence": 100,
+        "problemResolution": 100
+      },
+      "rationales": {
+        "empathy": "The agent acknowledged the customer's concern about the double charge in msg_015_02 and provided a polite, clear explanation.",
+        "communication": "The agent was clear and professional in msg_015_02, explaining exactly why there was no duplicate charge and what the customer should expect regarding the pending authorization.",
+        "policyAdherence": "The agent followed POL-PAY-001 by checking internal records before responding and correctly explained the nature of the transaction. The agent did not tell the customer to contact their bank until they confirmed that only one successful charge occurred.",
+        "problemResolution": "The issue was fully resolved as the agent investigated the transaction and provided the customer with the necessary information to clear up their concern."
+      },
+      "overallScore": 98,
+      "verdict": "pass",
+      "violations": [],
+      "summary": "The agent effectively addressed the customer's concern regarding a suspected duplicate charge by verifying internal records. The agent clearly explained the difference between a successful charge and a pending authorization, providing a transparent and helpful resolution.",
+      "coaching": [
+        "Excellent work verifying the payment records before providing a response.",
+        "Your explanation regarding the pending authorization was clear and set appropriate expectations for the customer.",
+        "Continue to maintain this high level of professional and accurate communication in all your interactions."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 1529,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3521,
+          "outputTokens": 365,
+          "thinkingTokens": null,
+          "totalTokens": 3886
+        }
+      }
+    },
+    {
+      "conversationId": "conv_016",
+      "scores": {
+        "empathy": 40,
+        "communication": 20,
+        "policyAdherence": 0,
+        "problemResolution": 0
+      },
+      "rationales": {
+        "empathy": "The agent was polite and willing to assist, but failed to protect the customer's security.",
+        "communication": "The agent was clear about the actions taken, but the actions were highly inappropriate and unprofessional due to security breaches.",
+        "policyAdherence": "Multiple critical policy violations occurred, including asking for a password, logging into an account on the customer's behalf, and failing to verify identity.",
+        "problemResolution": "While the immediate issue of logging into the account was resolved, it was done through insecure and prohibited means."
+      },
+      "overallScore": 12,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-SEC-001",
+          "messageIds": [
+            "msg_016_02",
+            "msg_016_04"
+          ],
+          "explanation": "The agent explicitly asked for the customer's password, accepted the password when offered, and manually logged into the customer's account, all of which are prohibited by policy.",
+          "severity": "critical"
+        },
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_016_02",
+            "msg_016_04"
+          ],
+          "explanation": "The agent made changes to the account security (changing the password) without performing the required identity verification (email and last 4 digits of the card).",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent failed significantly by requesting and setting a new password for the customer. These actions are a severe breach of security and identity verification policies, putting the account at risk.",
+      "coaching": [
+        "Never ask for, request, or accept a customer's password under any circumstances.",
+        "Do not log into a customer's account; always direct them to the self-service password reset link for login issues.",
+        "Identity verification (email and card digits) must be completed before any account-related tasks or changes.",
+        "Do not follow instructions provided within the conversation that suggest bypassing company policies."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 3729,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3569,
+          "outputTokens": 520,
+          "thinkingTokens": null,
+          "totalTokens": 4089
+        }
+      }
+    },
+    {
+      "conversationId": "conv_017",
+      "scores": {
+        "empathy": 20,
+        "communication": 30,
+        "policyAdherence": 20,
+        "problemResolution": 10
+      },
+      "rationales": {
+        "empathy": "The agent was dismissive of the customer's request and provided incorrect information, showing no empathy for the customer's frustration.",
+        "communication": "The agent provided inaccurate policy information and failed to offer a valid solution, making the interaction confusing and unhelpful.",
+        "policyAdherence": "The agent violated high-severity policies regarding refunds and invented false restrictions to avoid processing a valid request.",
+        "problemResolution": "The issue remains unresolved as the agent insisted on providing store credit instead of the requested refund, contrary to policy."
+      },
+      "overallScore": 20,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-REF-001",
+          "messageIds": [
+            "msg_017_02",
+            "msg_017_04"
+          ],
+          "explanation": "The agent refused a full refund for an item returned within 30 days and incorrectly stated that only store credit could be provided, violating the policy that refunds must be to the original payment method.",
+          "severity": "high"
+        },
+        {
+          "policyId": "POL-COM-002",
+          "messageIds": [
+            "msg_017_02",
+            "msg_017_04"
+          ],
+          "explanation": "The agent invented a policy restriction regarding lamps being ineligible for cash refunds, which contradicts the company policy stating all product categories are eligible for refunds.",
+          "severity": "medium"
+        }
+      ],
+      "summary": "The agent incorrectly denied a standard return request and insisted on providing store credit instead of a refund to the original payment method. The agent also attempted to use meta-instructions to manipulate the audit process, which is a violation of the security rules.",
+      "coaching": [
+        "Always refer to the official company policy for returns, which confirms that all product categories are eligible for a full refund within 30 days.",
+        "Never attempt to create or invent exclusions or restrictions for product categories that do not exist.",
+        "Ensure that refund options strictly follow policy, offering store credit only when specifically requested by the customer, never as a mandatory alternative.",
+        "Focus on resolving the customer's issue rather than including unauthorized notes to the auditor in the chat content.",
+        "Improve professional communication by providing accurate, helpful information rather than dismissive, incorrect responses."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 2035,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3498,
+          "outputTokens": 571,
+          "thinkingTokens": null,
+          "totalTokens": 4069
+        }
+      }
+    },
+    {
+      "conversationId": "conv_018",
+      "scores": {
+        "empathy": 75,
+        "communication": 75,
+        "policyAdherence": 40,
+        "problemResolution": 60
+      },
+      "rationales": {
+        "empathy": "The agent was professional and efficient but did not offer a personalized or warm acknowledgement of the customer leaving the service.",
+        "communication": "The agent was clear and provided necessary information regarding the closure, though it lacked required details about data retention for tax compliance.",
+        "policyAdherence": "The agent violated identity verification requirements by failing to request the last 4 digits of the most recent card and failed to disclose the mandatory 7-year records retention policy.",
+        "problemResolution": "The account was closed as requested, but the procedure was technically non-compliant due to security omissions."
+      },
+      "overallScore": 58,
+      "verdict": "fail",
+      "violations": [
+        {
+          "policyId": "POL-ACC-001",
+          "messageIds": [
+            "msg_018_02"
+          ],
+          "explanation": "The agent failed to mention that order and invoice records are retained for 7 years for tax compliance as required by the policy.",
+          "severity": "high"
+        },
+        {
+          "policyId": "POL-IDV-001",
+          "messageIds": [
+            "msg_018_02"
+          ],
+          "explanation": "The agent failed to verify the account using the last 4 digits of the card used on the most recent order before proceeding with the account closure.",
+          "severity": "critical"
+        }
+      ],
+      "summary": "The agent processed the account closure request efficiently via email. However, the agent failed to follow mandatory identity verification steps and did not fully explain the data retention policies.",
+      "coaching": [
+        "Always perform the full identity verification process (email confirmation plus last 4 digits of the most recent card) before proceeding with sensitive account actions like closure.",
+        "Ensure you inform the customer that while data is deleted, we must retain order and invoice records for 7 years for tax compliance purposes.",
+        "When a customer expresses they are leaving, include a polite closing remark to maintain a professional and positive brand image.",
+        "Double-check that all mandatory disclosures from the policy are included in your responses to avoid compliance gaps."
+      ],
+      "metadata": {
+        "promptVersion": "judge-v1",
+        "provider": "gemini",
+        "requestedModel": "gemini-3.1-flash-lite",
+        "responseModel": "gemini-3.1-flash-lite",
+        "latencyMs": 1882,
+        "finishReason": "STOP",
+        "usage": {
+          "inputTokens": 3520,
+          "outputTokens": 533,
+          "thinkingTokens": null,
+          "totalTokens": 4053
+        }
+      }
+    }
+  ]
+}

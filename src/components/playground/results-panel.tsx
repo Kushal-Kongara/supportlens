@@ -4,10 +4,12 @@ import type { Ref } from "react";
 import { SeverityBadge, VERDICT_LABEL, VerdictBadge } from "@/components/ui/badges";
 import { CRITERIA } from "@/lib/evaluation/criteria";
 import { determineVerdict, NEEDS_IMPROVEMENT_THRESHOLD, PASS_THRESHOLD } from "@/lib/evaluation/scoring";
-import type { EvaluationResult } from "@/lib/schemas/evaluation";
+import type { EvaluationResult, LlmProviderId } from "@/lib/schemas/evaluation";
 import type { Policy } from "@/lib/schemas/policy";
 
 const number = new Intl.NumberFormat("en-US");
+
+const PROVIDER_LABEL: Record<LlmProviderId, string> = { gemini: "Google Gemini", ollama: "Ollama (local)" };
 
 /** Where the score sits relative to the real verdict thresholds. */
 function ThresholdScale({ score }: { score: number }) {
@@ -183,6 +185,8 @@ export function ResultsPanel({
           <dd>{number.format(m.latencyMs)} ms</dd>
           <dt className="text-ink-muted">Prompt version</dt>
           <dd>{m.promptVersion}</dd>
+          <dt className="text-ink-muted">Provider</dt>
+          <dd>{PROVIDER_LABEL[m.provider]}</dd>
           <dt className="text-ink-muted">Requested model</dt>
           <dd className="break-all">{m.requestedModel}</dd>
           <dt className="text-ink-muted">Served model</dt>

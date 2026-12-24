@@ -89,8 +89,12 @@ const CoachingSchema = z.array(NonEmptyText).min(1).max(5);
 const TokenCountSchema = z.number().int().min(0).nullable();
 
 /** How an evaluation was produced: needed to reproduce, audit and benchmark it. */
+/** Model providers the evaluator can use. Browser-safe: no provider code here. */
+export const LlmProviderIdSchema = z.enum(["gemini", "ollama"]);
+
 export const EvaluationMetadataSchema = z.object({
   promptVersion: NonEmptyText,
+  provider: LlmProviderIdSchema,
   requestedModel: NonEmptyText,
   responseModel: NonEmptyText.nullable(),
   latencyMs: z.number().int().min(0),
@@ -174,4 +178,5 @@ export type PolicyFinding = z.infer<typeof PolicyFindingSchema>;
 export type PolicyViolation = z.infer<typeof PolicyViolationSchema>;
 export type EvaluationMetadata = z.infer<typeof EvaluationMetadataSchema>;
 export type EvaluationResult = z.infer<typeof EvaluationResultSchema>;
+export type LlmProviderId = z.infer<typeof LlmProviderIdSchema>;
 export type JudgeResponse = z.infer<ReturnType<typeof buildJudgeResponseSchema>>;

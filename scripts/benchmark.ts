@@ -6,13 +6,17 @@
  *   npm run benchmark -- --yes                         # run all cases
  *   npm run benchmark -- --yes --cases gold_006,gold_014
  *   npm run benchmark -- --yes --json > report.json    # full report as JSON
+ *   npm run benchmark -- --yes --provider ollama --model llama3.1:8b   # local model, no API cost
+ *
+ * Provider and model default to LLM_PROVIDER and GEMINI_MODEL / OLLAMA_MODEL.
  *
  * Reads GEMINI_API_KEY and GEMINI_MODEL from the environment or .env.local.
  */
 import { existsSync } from "node:fs";
-import { GeminiError } from "@/lib/ai/gemini";
+import { LlmError } from "@/lib/llm/types";
 import type { BenchmarkReport, Summary } from "@/lib/benchmark/metrics";
 import { runBenchmark } from "@/lib/benchmark/run";
+import { createProviderFromEnv } from "@/lib/llm/provider";
 import { loadGoldenDataset } from "@/lib/golden";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -35,7 +39,7 @@ function printSummary(title: string, note: string, s: Summary): void {
 }
 
 function printReport(r: BenchmarkReport): void {
-  console.log(`\nDataset ${r.datasetVersion} | prompt ${r.promptVersion ?? "n/a"} | requested ${r.requestedModel ?? "n/a"} | served ${r.servedModels.join(", ") || "n/a"}`);
+  console.log(`\nDataset ${r.datasetVersion} | prompt ${r.promptVersion ?? "n/a"} | provider ${r.provider ?? "n/a"} | requested ${r.requestedModel ?? "n/a"} | served ${r.servedModels.join(", ") || "n/a"}`);
   printSummary("Human-reviewed", "These labels are checked: use these numbers.", r.humanReviewed);
   printSummary("Provisional", "Labels pending human review: indicative only.", r.provisional);
   if (r.humanReviewed.cases + r.provisional.cases < 30) {
@@ -59,20 +63,28 @@ function printReport(r: BenchmarkReport): void {
 
 async function main(): Promise<number> {
   const args = process.argv.slice(2);
-  const casesArg = args.find((a) => a.startsWith("--cases"));
-  const caseIds = casesArg ? (casesArg.split("=")[1] ?? args[args.indexOf(casesArg) + 1] ?? "").split(",").filter(Boolean) : undefined;
+  /** Value of --name=value or --name value. */
+  const flag = (name: string): string | undefined => {
+    const arg = args.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
+    return arg ? (arg.split("=")[1] ?? args[args.indexOf(arg) + 1]) : undefined;
+  };
+  const caseIds = flag("cases")?.split(",").filter(Boolean);
+  const providerName = flag("provider") ?? (process.env.LLM_PROVIDER?.trim() || "gemini");
+  const model = flag("model") ?? (providerName === "ollama" ? process.env.OLLAMA_MODEL : process.env.GEMINI_MODEL);
   const dataset = loadGoldenDataset();
   const count = caseIds?.length ?? dataset.cases.length;
 
   if (!args.includes("--yes")) {
-    console.log(`Benchmark plan: ${count} golden cases from ${dataset.version}, one live Gemini request each (billed).`);
-    console.log(`Model: ${process.env.GEMINI_MODEL || "(GEMINI_MODEL not set)"}. Requests run one at a time, with no retries.`);
+    const cost = providerName === "ollama" ? "local, no API cost" : "billed";
+    console.log(`Benchmark plan: ${count} golden cases from ${dataset.version}, one live ${providerName} request each (${cost}).`);
+    console.log(`Model: ${model || "(not set)"}. Requests run one at a time, with no retries.`);
     console.log("Nothing was sent. Re-run with --yes to start.");
     return 0;
   }
 
   try {
     const report = await runBenchmark({
+      provider: createProviderFromEnv(process.env, { provider: providerName, model }),
       caseIds,
       onCase: args.includes("--json")
         ? undefined
@@ -82,7 +94,7 @@ async function main(): Promise<number> {
     else printReport(report);
     return report.errors.length > 0 ? 1 : 0;
   } catch (error) {
-    if (error instanceof GeminiError) console.error(`✗ Run stopped: ${error.code}: ${error.message}`);
+    if (error instanceof LlmError) console.error(`✗ Run stopped: ${error.code}: ${error.message}`);
     else console.error("✗", error instanceof Error ? error.message : error);
     return 1;
   }

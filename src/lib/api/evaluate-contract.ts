@@ -60,7 +60,12 @@ export const EvaluateRequestSchema = z.discriminatedUnion("source", [
   z.strictObject({ source: z.literal("custom"), conversation: CustomConversationInputSchema }),
 ]);
 
+/** Request header carrying the demo access code for live evaluations. */
+export const ACCESS_CODE_HEADER = "x-supportlens-access-code";
+
 export const ApiErrorCodeSchema = z.enum([
+  "unauthorized",
+  "forbidden",
   "unsupported_media_type",
   "payload_too_large",
   "invalid_json",

@@ -9,8 +9,9 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { ApiError } from "@google/genai";
 import { GeminiError } from "@/lib/ai/gemini";
-import { customMessageId, EVALUATE_LIMITS, EvaluateResponseSchema } from "@/lib/api/evaluate-contract";
+import { ACCESS_CODE_HEADER, customMessageId, EVALUATE_LIMITS, EvaluateResponseSchema } from "@/lib/api/evaluate-contract";
 import { createEvaluateHandler } from "@/lib/api/evaluate-handler";
+import { getProtectionConfig, type ProtectionConfig } from "@/lib/api/protection";
 import { failingClient, fakeClient, installNetworkGuard, textResponse, type FakeClient } from "./helpers/fake-gemini";
 
 installNetworkGuard();
@@ -26,8 +27,17 @@ function post(body: unknown, init: { contentType?: string; raw?: string } = {}):
   });
 }
 
+/** Local-development protection: no access code, limits far above what tests use. */
+const OPEN: ProtectionConfig = {
+  accessCode: null,
+  requireAccessCode: false,
+  perIp: { limit: 1000, windowMs: 600_000 },
+  global: { limit: 1000, windowMs: 3_600_000 },
+  maxConcurrent: 100,
+};
+
 async function call(client: FakeClient, request: Request) {
-  const response = await createEvaluateHandler({ client, now: () => NOW })(request);
+  const response = await createEvaluateHandler({ client, now: () => NOW, protection: OPEN })(request);
   const json = await response.json();
   const parsed = EvaluateResponseSchema.parse(json); // every response must match the contract
   return { status: response.status, headers: response.headers, body: parsed, raw: JSON.stringify(json) };
@@ -298,5 +308,148 @@ describe("provider and engine failures map to safe responses", () => {
     assert.equal(res.status, 502);
     assert.ok(!res.raw.includes(LEAK));
     assert.ok(!res.raw.includes("RangeError"));
+  });
+});
+
+describe("live-inference protection", () => {
+  const sampleBody = { source: "sample", conversationId: "conv_001" };
+  const okJudgement = () => judging(judgement(["msg_001_02"]));
+  const withHeaders = (headers: Record<string, string>, body: unknown = sampleBody) =>
+    new Request(URL_, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  const handlerWith = (client: FakeClient, protection: Partial<ProtectionConfig>, clock = () => NOW) =>
+    createEvaluateHandler({ client, now: clock, protection: { ...OPEN, ...protection } });
+  const parse = async (response: Response) => ({ status: response.status, headers: response.headers, body: EvaluateResponseSchema.parse(await response.json()) });
+
+  it("reads protection settings from the environment, with Vercel requiring an access code", () => {
+    const local = getProtectionConfig({});
+    assert.equal(local.accessCode, null);
+    assert.equal(local.requireAccessCode, false);
+    const vercel = getProtectionConfig({ VERCEL: "1", DEMO_ACCESS_CODE: "  s3cret  ", RATE_LIMIT_PER_IP: "3", MAX_CONCURRENT_EVALUATIONS: "abc" });
+    assert.equal(vercel.requireAccessCode, true);
+    assert.equal(vercel.accessCode, "s3cret");
+    assert.equal(vercel.perIp.limit, 3);
+    assert.equal(vercel.maxConcurrent, 2, "invalid numbers fall back to the default");
+  });
+
+  it("on Vercel without an access code, refuses live evaluation (503) without calling the model", async () => {
+    const client = okJudgement();
+    const res = await parse(await handlerWith(client, { requireAccessCode: true })(withHeaders({})));
+    assert.equal(res.status, 503);
+    assert.ok(!res.body.ok && res.body.error.code === "not_configured");
+    assert.equal(client.calls.length, 0);
+  });
+
+  it("requires the access code when one is configured (401), and accepts the right one", async () => {
+    const client = okJudgement();
+    const handler = handlerWith(client, { accessCode: "letmein" });
+    const attempts: Record<string, string>[] = [{}, { [ACCESS_CODE_HEADER]: "wrong" }, { [ACCESS_CODE_HEADER]: "letmein2" }];
+    for (const headers of attempts) {
+      const res = await parse(await handler(withHeaders(headers)));
+      assert.equal(res.status, 401);
+      assert.ok(!res.body.ok && res.body.error.code === "unauthorized");
+    }
+    assert.equal(client.calls.length, 0, "no model call without the right code");
+    const ok = await parse(await handler(withHeaders({ [ACCESS_CODE_HEADER]: "letmein" })));
+    assert.equal(ok.status, 200);
+    assert.equal(client.calls.length, 1);
+  });
+
+  it("checks the access code before reading the body", async () => {
+    const client = okJudgement();
+    const res = await parse(await handlerWith(client, { accessCode: "letmein" })(withHeaders({}, { not: "valid" })));
+    assert.equal(res.status, 401);
+  });
+
+  it("rejects cross-site browser requests (403) without calling the model", async () => {
+    const client = okJudgement();
+    const handler = handlerWith(client, {});
+    const attempts: Record<string, string>[] = [{ Origin: "https://evil.example" }, { Origin: "null" }, { "Sec-Fetch-Site": "cross-site" }];
+    for (const headers of attempts) {
+      const res = await parse(await handler(withHeaders({ Host: "localhost", ...headers })));
+      assert.equal(res.status, 403);
+      assert.ok(!res.body.ok && res.body.error.code === "forbidden");
+    }
+    assert.equal(client.calls.length, 0);
+    const same = await parse(await handler(withHeaders({ Host: "localhost", Origin: "http://localhost", "Sec-Fetch-Site": "same-origin" })));
+    assert.equal(same.status, 200);
+  });
+
+  it("limits requests per IP (429 + Retry-After) and resets after the window", async () => {
+    let now = NOW.getTime();
+    const client = okJudgement();
+    const handler = handlerWith(client, { perIp: { limit: 2, windowMs: 600_000 } }, () => new Date(now));
+    const fromA = () => withHeaders({ "x-real-ip": "203.0.113.1" });
+    assert.equal((await handler(fromA())).status, 200);
+    assert.equal((await handler(fromA())).status, 200);
+    const limited = await parse(await handler(fromA()));
+    assert.equal(limited.status, 429);
+    assert.ok(!limited.body.ok && limited.body.error.code === "rate_limited" && limited.body.error.retryable);
+    assert.equal(limited.headers.get("retry-after"), "600");
+    assert.equal(client.calls.length, 2, "blocked request never reaches the model");
+
+    assert.equal((await handler(withHeaders({ "x-real-ip": "203.0.113.2" }))).status, 200, "other IPs unaffected");
+    now += 600_000;
+    assert.equal((await handler(fromA())).status, 200, "window reset");
+  });
+
+  it("applies a global limit across IPs", async () => {
+    const client = okJudgement();
+    const handler = handlerWith(client, { global: { limit: 2, windowMs: 3_600_000 } });
+    assert.equal((await handler(withHeaders({ "x-forwarded-for": "198.51.100.1, 10.0.0.1" }))).status, 200);
+    assert.equal((await handler(withHeaders({ "x-forwarded-for": "198.51.100.2" }))).status, 200);
+    const res = await parse(await handler(withHeaders({ "x-forwarded-for": "198.51.100.3" })));
+    assert.equal(res.status, 429);
+    assert.equal(client.calls.length, 2);
+  });
+
+  it("does not count invalid requests against the limits", async () => {
+    const client = okJudgement();
+    const handler = handlerWith(client, { perIp: { limit: 1, windowMs: 600_000 } });
+    for (let i = 0; i < 3; i++) assert.equal((await handler(withHeaders({}, { source: "sample", conversationId: "nope" }))).status, 404);
+    assert.equal((await handler(withHeaders({}))).status, 200);
+  });
+
+  it("caps concurrent evaluations and frees the slot afterwards, even on failure", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const slow = fakeClient(async () => {
+      await gate;
+      return textResponse(JSON.stringify(judgement(["msg_001_02"])));
+    });
+    const handler = handlerWith(slow, { maxConcurrent: 1 });
+    const first = handler(withHeaders({}));
+    const busy = await parse(await handler(withHeaders({})));
+    assert.equal(busy.status, 429);
+    assert.ok(!busy.body.ok && busy.body.error.retryAfterSeconds === 5);
+    release();
+    assert.equal((await first).status, 200);
+
+    const failing = handlerWith(failingClient(new RangeError("boom")), { maxConcurrent: 1 });
+    assert.equal((await failing(withHeaders({}))).status, 502);
+    assert.equal((await failing(withHeaders({}))).status, 502, "slot released after an error");
+  });
+
+  it("bounds output tokens on every judge request", async () => {
+    const client = okJudgement();
+    await handlerWith(client, {})(withHeaders({}));
+    const config = (client.calls[0] as { config?: { maxOutputTokens?: number } }).config;
+    assert.equal(config?.maxOutputTokens, 2048);
+  });
+});
+
+describe("precomputed demo results", () => {
+  it("parses, and every result matches a sample conversation and cites only its messages", async () => {
+    const { loadDemoResults } = await import("@/lib/demo-results");
+    const demo = loadDemoResults();
+    for (const [id, result] of Object.entries(demo.byConversation)) {
+      assert.equal(result.conversationId, id);
+      assert.equal(result.metadata.provider, "gemini");
+    }
+  });
+
+  it("rejects results for unknown conversations or messages", async () => {
+    const { parseDemoResults } = await import("@/lib/demo-results");
+    assert.throws(() => parseDemoResults({ generatedAt: null, results: [], extra: 1 }));
+    assert.throws(() => parseDemoResults({ generatedAt: "yesterday", results: [] }));
   });
 });

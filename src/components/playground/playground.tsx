@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CustomEditor, type Draft } from "@/components/playground/custom-editor";
 import { ResultsPanel } from "@/components/playground/results-panel";
 import { Transcript } from "@/components/playground/transcript";
 import { SEVERITY_RANK } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import {
+  ACCESS_CODE_HEADER,
   CustomConversationInputSchema,
   EvaluateResponseSchema,
   type ApiError,
@@ -16,8 +17,9 @@ import type { Conversation } from "@/lib/schemas/conversation";
 import type { EvaluationResult } from "@/lib/schemas/evaluation";
 import type { Policy, Severity } from "@/lib/schemas/policy";
 
-/** Client-side ceiling; the server's own model deadline is 60s. */
-const CLIENT_TIMEOUT_MS = 90_000;
+/** Client-side ceiling, above the server's model deadline (60 s Gemini, 120 s local Ollama). */
+const CLIENT_TIMEOUT_MS = 150_000;
+const ACCESS_STORAGE_KEY = "supportlens.accessCode";
 
 type Mode = "sample" | "custom";
 type Status =
@@ -32,12 +34,55 @@ function clientError(message: string, retryable = true): ApiError {
   return { code: "internal_error", message, retryable };
 }
 
+function readAccessCode(): string | null {
+  try {
+    return sessionStorage.getItem(ACCESS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Shown when the API answers 401: stores the code for this tab; the user then retries. */
+function AccessCodeForm({ onSaved }: { onSaved: () => void }) {
+  const [code, setCode] = useState("");
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!code.trim()) return;
+    try {
+      sessionStorage.setItem(ACCESS_STORAGE_KEY, code.trim());
+    } catch {
+      // Storage unavailable: nothing to remember the code in.
+    }
+    onSaved();
+  }
+  return (
+    <form onSubmit={save} className="mt-3 flex flex-wrap items-end gap-2">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-ink">
+        <span className="font-medium">Access code</span>
+        <input
+          type="password"
+          autoComplete="off"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className="rounded-md border border-rule bg-surface px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
+        />
+      </label>
+      <Button type="submit" disabled={!code.trim()}>
+        Save code
+      </Button>
+    </form>
+  );
+}
+
 export function Playground({
   conversations,
   policies,
+  demoResults,
 }: {
   conversations: readonly Conversation[];
   policies: readonly Policy[];
+  /** Precomputed Gemini results by sample conversation ID, shown before any live run. */
+  demoResults: Readonly<Record<string, EvaluationResult>>;
 }) {
   const [mode, setMode] = useState<Mode>("sample");
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? "");
@@ -51,11 +96,14 @@ export function Playground({
   });
   const [status, setStatus] = useState<Status>({ state: "idle" });
   const [focusedMessage, setFocusedMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const inFlight = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
   const sample = conversations.find((c) => c.id === selectedId);
+  const precomputed = mode === "sample" && status.state === "idle" && sample ? (demoResults[sample.id] ?? null) : null;
+  const shown = status.state === "success" ? status.result : precomputed;
 
   const customValidation = useMemo(
     () =>
@@ -69,15 +117,15 @@ export function Playground({
 
   const citedSeverity = useMemo(() => {
     const map = new Map<string, Severity>();
-    if (status.state !== "success") return map;
-    for (const v of status.result.violations) {
+    if (!shown) return map;
+    for (const v of shown.violations) {
       for (const id of v.messageIds) {
         const current = map.get(id);
         if (!current || SEVERITY_RANK[v.severity] > SEVERITY_RANK[current]) map.set(id, v.severity);
       }
     }
     return map;
-  }, [status]);
+  }, [shown]);
 
   // Abort any in-flight request when the page unmounts.
   useEffect(() => () => inFlight.current?.abort(), []);
@@ -93,6 +141,7 @@ export function Playground({
     inFlight.current = null;
     setStatus({ state: "idle" });
     setFocusedMessage(null);
+    setNotice(null);
   }
 
   function changeMode(next: Mode) {
@@ -158,11 +207,16 @@ export function Playground({
     inFlight.current = controller;
     setStatus({ state: "loading" });
     setFocusedMessage(null);
+    setNotice(null);
+
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const accessCode = readAccessCode();
+    if (accessCode) headers[ACCESS_CODE_HEADER] = accessCode;
 
     try {
       const response = await fetch("/api/evaluate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(request),
         cache: "no-store",
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(CLIENT_TIMEOUT_MS)]),
@@ -262,7 +316,8 @@ export function Playground({
             <>
               <p className="mb-4 text-sm text-ink-muted">
                 Write or paste a conversation. Message IDs are assigned by position. Avoid real customer data: content
-                is sent to Google&apos;s Gemini API.
+                is sent to the server&apos;s configured AI provider, which may be a third-party API such as Google
+                Gemini.
               </p>
               <CustomEditor
                 draft={draft}
@@ -290,32 +345,39 @@ export function Playground({
                 aria-hidden="true"
               />
             )}
-            {loading ? "Evaluating…" : "Evaluate conversation"}
+            {loading ? "Evaluating…" : precomputed ? "Run live evaluation" : "Evaluate conversation"}
           </Button>
         </div>
 
         <div className="px-5 py-5" aria-live="polite">
-          {status.state === "idle" && (
+          {notice && <p className="mb-4 rounded-md bg-pass-wash px-4 py-3 text-sm text-pass">{notice}</p>}
+
+          {status.state === "idle" && !precomputed && (
             <div className="max-w-prose text-sm leading-relaxed text-ink-muted">
               <p className="text-base font-medium text-ink">No evaluation yet</p>
               <p className="mt-2">
-                Choose a conversation and select Evaluate conversation. Gemini scores it against the company
-                policies, and the verdict is calculated from those scores. Each evaluation is one live, billed request
-                and takes a few seconds.
+                Choose a conversation and select Evaluate conversation. The AI model scores it against the company
+                policies, and the verdict is calculated from those scores. Each evaluation is one live model request,
+                billed when the provider is a paid API.
               </p>
             </div>
           )}
 
           {status.state === "loading" && (
             <div className="text-sm text-ink-muted">
-              <p className="text-base font-medium text-ink">Evaluating with Gemini</p>
-              <p className="mt-2">This usually takes a few seconds. Changing the conversation cancels it.</p>
+              <p className="text-base font-medium text-ink">Evaluating</p>
+              <p className="mt-2">
+                This takes a few seconds with a hosted model, longer with a local one. Changing the conversation
+                cancels it.
+              </p>
             </div>
           )}
 
           {status.state === "error" && (
             <div role="alert" className="rounded-md bg-fail-wash px-4 py-3 text-sm text-fail">
-              <p className="font-semibold">Evaluation failed</p>
+              <p className="font-semibold">
+                {status.error.code === "unauthorized" ? "Access code required" : "Evaluation failed"}
+              </p>
               <p className="mt-1">{status.error.message}</p>
               {status.error.issues && (
                 <ul className="mt-2 list-disc pl-5">
@@ -327,6 +389,14 @@ export function Playground({
                   ))}
                 </ul>
               )}
+              {status.error.code === "unauthorized" && (
+                <AccessCodeForm
+                  onSaved={() => {
+                    setStatus({ state: "idle" });
+                    setNotice("Access code saved for this browser tab. Select Run live evaluation to continue.");
+                  }}
+                />
+              )}
               {status.error.retryable && (
                 <p className="mt-2 text-ink">
                   {status.error.retryAfterSeconds
@@ -337,9 +407,16 @@ export function Playground({
             </div>
           )}
 
-          {status.state === "success" && (
+          {precomputed && (
+            <p className="mb-5 rounded-md bg-accent-wash px-4 py-3 text-sm text-accent">
+              Precomputed result from an earlier Gemini run of this conversation (model {precomputed.metadata.requestedModel}).
+              Run live evaluation to score it again.
+            </p>
+          )}
+
+          {shown && (
             <ResultsPanel
-              result={status.result}
+              result={shown}
               policies={policies}
               headingRef={resultHeading}
               onJumpToMessage={jumpToMessage}

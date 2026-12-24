@@ -10,7 +10,8 @@ import {
   type GenerateContentParameters,
   type Model,
 } from "@google/genai";
-import { GeminiError, type GeminiClient } from "@/lib/ai/gemini";
+import type { GeminiClient } from "@/lib/ai/gemini";
+import { LlmError } from "@/lib/llm/types";
 
 /**
  * Replace global fetch with a function that throws for the whole test file, and
@@ -64,11 +65,12 @@ export function fakeClient(
 
 export const failingClient = (error: unknown) => fakeClient(() => Promise.reject(error));
 
-export async function rejectsWith(promise: Promise<unknown>, code: GeminiError["code"]): Promise<GeminiError> {
+/** Expect an LlmError (GeminiError is one) with the given code. */
+export async function rejectsWith(promise: Promise<unknown>, code: LlmError["code"]): Promise<LlmError> {
   try {
     await promise;
   } catch (error) {
-    assert.ok(error instanceof GeminiError, `expected GeminiError, got ${error}`);
+    assert.ok(error instanceof LlmError, `expected LlmError, got ${error}`);
     assert.equal(error.code, code, error.message);
     return error;
   }

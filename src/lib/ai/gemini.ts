@@ -9,6 +9,9 @@ import {
   type Model,
 } from "@google/genai";
 import { z } from "zod";
+import { LlmError, type LlmErrorCode, type LlmProvider, type TokenUsage } from "@/lib/llm/types";
+
+export type { TokenUsage } from "@/lib/llm/types";
 
 /** Default per-request deadline. Generous for small prompts; callers can override. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
@@ -17,41 +20,21 @@ export const DEFAULT_TIMEOUT_MS = 30_000;
 // Errors
 // ---------------------------------------------------------------------------
 
-export type GeminiErrorCode =
-  | "missing_credentials"
-  | "auth_failed"
-  | "model_unavailable"
-  | "rate_limited"
-  | "timeout"
-  | "invalid_response"
-  | "provider_error";
+export type GeminiErrorCode = LlmErrorCode;
 
 /**
- * The only error type this module throws for provider problems.
+ * The only error type this module throws for provider problems: an LlmError, so
+ * callers can handle every provider the same way.
  * Messages are scrubbed of API keys; the raw SDK error is deliberately not attached.
  */
-export class GeminiError extends Error {
-  readonly code: GeminiErrorCode;
-  /** True when trying the same request again later could succeed. */
-  readonly retryable: boolean;
-  readonly status?: number;
-  /** Server-suggested wait before retrying, when the provider sends one. */
-  readonly retryAfterSeconds?: number;
-
+export class GeminiError extends LlmError {
   constructor(
     code: GeminiErrorCode,
     message: string,
     details: { status?: number; retryAfterSeconds?: number } = {},
   ) {
-    super(message);
+    super(code, message, details);
     this.name = "GeminiError";
-    this.code = code;
-    this.status = details.status;
-    this.retryAfterSeconds = details.retryAfterSeconds;
-    this.retryable =
-      code === "rate_limited" ||
-      code === "timeout" ||
-      (code === "provider_error" && (details.status === undefined || details.status >= 500));
   }
 }
 
@@ -187,14 +170,6 @@ export interface GenerateOptions {
   client?: GeminiClient;
 }
 
-export interface TokenUsage {
-  inputTokens: number | null;
-  outputTokens: number | null;
-  /** Internal reasoning tokens on models that "think"; usually billed as output. */
-  thinkingTokens: number | null;
-  totalTokens: number | null;
-}
-
 export interface GenerateResult {
   text: string;
   /** Model ID we asked for (GEMINI_MODEL or the injected client's model). */
@@ -295,6 +270,34 @@ export function generateText(prompt: string, options: GenerateOptions = {}): Pro
   return runGeneration(prompt, options, {});
 }
 
+/** Ask for JSON constrained by a JSON Schema; returns the raw text, not yet validated. */
+export function generateJson(
+  prompt: string,
+  jsonSchema: Record<string, unknown>,
+  options: GenerateOptions = {},
+): Promise<GenerateResult> {
+  return runGeneration(prompt, options, { responseMimeType: "application/json", responseJsonSchema: jsonSchema });
+}
+
+/**
+ * Gemini as a provider for the shared evaluation pipeline. No temperature override;
+ * the caller may cap output tokens.
+ */
+export function createGeminiProvider(client: GeminiClient = createGeminiClient()): LlmProvider {
+  return {
+    id: "gemini",
+    model: client.model,
+    defaultTimeoutMs: 60_000,
+    generateJson: (request) =>
+      generateJson(request.prompt, request.jsonSchema, {
+        client,
+        systemInstruction: request.systemInstruction,
+        timeoutMs: request.timeoutMs,
+        maxOutputTokens: request.maxOutputTokens,
+      }),
+  };
+}
+
 /**
  * Ask for JSON matching a Zod schema, then parse and validate it.
  * The schema is sent to Gemini as JSON Schema, but the reply is still checked:
@@ -308,10 +311,7 @@ export async function generateStructured<S extends z.ZodType>(
   const jsonSchema: Record<string, unknown> = z.toJSONSchema(schema);
   delete jsonSchema.$schema; // meta field, not part of the response shape
 
-  const result = await runGeneration(prompt, options, {
-    responseMimeType: "application/json",
-    responseJsonSchema: jsonSchema,
-  });
+  const result = await generateJson(prompt, jsonSchema, options);
 
   let parsed: unknown;
   try {

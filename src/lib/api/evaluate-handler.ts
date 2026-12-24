@@ -1,6 +1,8 @@
 import "server-only";
 
-import { GeminiError, type GeminiClient } from "@/lib/ai/gemini";
+import { createGeminiProvider, type GeminiClient } from "@/lib/ai/gemini";
+import { clientIp, createGuard, getProtectionConfig, type ProtectionConfig } from "@/lib/api/protection";
+import { LlmError, type LlmProvider } from "@/lib/llm/types";
 import {
   CUSTOM_CONVERSATION_ID,
   customMessageId,
@@ -16,6 +18,8 @@ import { evaluateConversation } from "@/lib/evaluation/evaluate";
 import type { Conversation } from "@/lib/schemas/conversation";
 
 const STATUS: Record<ApiErrorCode, number> = {
+  unauthorized: 401,
+  forbidden: 403,
   invalid_json: 400,
   invalid_request: 400,
   not_found: 404,
@@ -84,7 +88,7 @@ function toConversation(input: CustomConversationInput, now: Date): Conversation
 
 /** Map engine errors to safe HTTP responses. Provider details are logged, never returned. */
 function toErrorResponse(error: unknown): Response {
-  if (error instanceof GeminiError) {
+  if (error instanceof LlmError) {
     console.error(`[api/evaluate] ${error.code}${error.status ? ` (HTTP ${error.status})` : ""}: ${error.message}`);
     switch (error.code) {
       case "missing_credentials":
@@ -111,7 +115,11 @@ function toErrorResponse(error: unknown): Response {
 }
 
 export interface EvaluateHandlerDeps {
-  /** Inject a Gemini client (tests). Defaults to one built from server env. */
+  /** Inject a provider (tests). The deployed API always uses Gemini. */
+  provider?: LlmProvider;
+  /** Abuse-protection settings (tests). Defaults to environment variables. */
+  protection?: ProtectionConfig;
+  /** Shorthand for a Gemini provider using this client (tests). */
   client?: GeminiClient;
   now?: () => Date;
 }
@@ -119,8 +127,25 @@ export interface EvaluateHandlerDeps {
 /** Build the POST /api/evaluate handler. The route file exports `createEvaluateHandler()`. */
 export function createEvaluateHandler(deps: EvaluateHandlerDeps = {}) {
   const now = deps.now ?? (() => new Date());
+  // Created on first request so environment variables are read at runtime, not build time.
+  let guard: ReturnType<typeof createGuard> | null = null;
 
   return async function POST(request: Request): Promise<Response> {
+    guard ??= createGuard(deps.protection ?? getProtectionConfig(), () => now().getTime());
+
+    const access = guard.checkRequest(request);
+    if (!access.ok) {
+      switch (access.reason) {
+        case "forbidden":
+          return fail("forbidden", "Requests from other sites are not allowed.");
+        case "access_not_configured":
+          console.error("[api/evaluate] live evaluation refused: DEMO_ACCESS_CODE is not set");
+          return fail("not_configured", "Live evaluation is disabled on this deployment. Precomputed results are shown instead.");
+        default:
+          return fail("unauthorized", "Live evaluation needs an access code. Precomputed results are available without one.");
+      }
+    }
+
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().startsWith("application/json")) {
       return fail("unsupported_media_type", "Send the request body as JSON (Content-Type: application/json).");
@@ -158,11 +183,27 @@ export function createEvaluateHandler(deps: EvaluateHandlerDeps = {}) {
       conversation = toConversation(parsed.data.conversation, now());
     }
 
+    const capacity = guard.acquire(clientIp(request));
+    if (!capacity.ok) {
+      const wait = "retryAfterSeconds" in capacity ? capacity.retryAfterSeconds : 60;
+      return fail(
+        "rate_limited",
+        capacity.reason === "busy"
+          ? "Too many evaluations are running right now. Try again in a few seconds."
+          : "Live evaluation limit reached. Try again later.",
+        { retryable: true, retryAfterSeconds: wait },
+      );
+    }
+
     try {
-      const result = await evaluateConversation(conversation, { client: deps.client });
+      // Gemini is the only provider the API uses (built inside try so missing credentials map to 503).
+      const provider = deps.provider ?? createGeminiProvider(deps.client);
+      const result = await evaluateConversation(conversation, { provider });
       return respond(200, { ok: true, result });
     } catch (error) {
       return toErrorResponse(error);
+    } finally {
+      guard.release();
     }
   };
 }

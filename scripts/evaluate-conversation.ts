@@ -8,7 +8,7 @@
  * Reads GEMINI_API_KEY and GEMINI_MODEL from the environment or .env.local.
  */
 import { existsSync } from "node:fs";
-import { GeminiError } from "@/lib/ai/gemini";
+import { LlmError } from "@/lib/llm/types";
 import { loadConversations } from "@/lib/conversations";
 import { evaluateConversation } from "@/lib/evaluation/evaluate";
 
@@ -55,7 +55,7 @@ async function main(): Promise<number> {
       );
     }
   } catch (error) {
-    if (error instanceof GeminiError) {
+    if (error instanceof LlmError) {
       console.error(`✗ ${error.code}${error.status ? ` (HTTP ${error.status})` : ""}: ${error.message}`);
       if (error.retryable) console.error(`  Retryable${error.retryAfterSeconds ? ` after ~${error.retryAfterSeconds}s` : ""}.`);
     } else {

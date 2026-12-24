@@ -1,18 +1,22 @@
 import "server-only";
-import { createGeminiClient, GeminiError, type GeminiClient } from "@/lib/ai/gemini";
+import type { GeminiClient } from "@/lib/ai/gemini";
 import { buildReport, type BenchmarkReport, type CaseOutcome } from "@/lib/benchmark/metrics";
 import { loadConversations } from "@/lib/conversations";
 import { evaluateConversation } from "@/lib/evaluation/evaluate";
 import { loadGoldenDataset, validateGoldenDataset } from "@/lib/golden";
+import { resolveProvider } from "@/lib/llm/provider";
+import { LlmError, type LlmProvider } from "@/lib/llm/types";
 import { loadPolicies } from "@/lib/policies";
 import type { Conversation } from "@/lib/schemas/conversation";
 import type { GoldenDataset } from "@/lib/schemas/golden";
 
 /** Errors that would make every remaining case fail the same way: stop the run. */
-const FATAL_CODES = new Set<GeminiError["code"]>(["missing_credentials", "auth_failed", "model_unavailable"]);
+const FATAL_CODES = new Set<LlmError["code"]>(["missing_credentials", "auth_failed", "model_unavailable"]);
 
 export interface RunBenchmarkOptions {
-  /** Defaults to a client built from the environment (live, billed). */
+  /** The model provider. Defaults to LLM_PROVIDER from the environment (live; Gemini is billed). */
+  provider?: LlmProvider;
+  /** Shorthand for a Gemini provider using this client (tests). */
   client?: GeminiClient;
   /** Only these golden case IDs; default all. */
   caseIds?: readonly string[];
@@ -43,20 +47,20 @@ export async function runBenchmark(options: RunBenchmarkOptions = {}): Promise<B
     cases = dataset.cases.filter((c) => options.caseIds!.includes(c.id));
   }
 
-  // Build the client once, before any case: missing credentials fail here.
-  const client = options.client ?? createGeminiClient();
+  // Build the provider once, before any case: missing configuration fails here.
+  const provider = resolveProvider(options);
   const byId = new Map(conversations.map((c) => [c.id, c]));
   const startedAt = new Date().toISOString();
   const outcomes: CaseOutcome[] = [];
 
   for (const [index, golden] of cases.entries()) {
     try {
-      const result = await evaluateConversation(byId.get(golden.conversationId), { client });
+      const result = await evaluateConversation(byId.get(golden.conversationId), { provider });
       outcomes.push({ golden, result });
       options.onCase?.(golden.id, "ok", index, cases.length);
     } catch (error) {
-      if (error instanceof GeminiError && FATAL_CODES.has(error.code)) throw error;
-      const message = error instanceof GeminiError ? `${error.code}: ${error.message}` : String(error);
+      if (error instanceof LlmError && FATAL_CODES.has(error.code)) throw error;
+      const message = error instanceof LlmError ? `${error.code}: ${error.message}` : String(error);
       outcomes.push({ golden, error: message });
       options.onCase?.(golden.id, "error", index, cases.length);
     }

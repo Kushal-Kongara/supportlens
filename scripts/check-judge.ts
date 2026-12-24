@@ -195,6 +195,7 @@ describe("evaluateConversation", () => {
     assert.match(result.rationales.empathy, /msg_001_02/);
     assert.deepEqual(result.metadata, {
       promptVersion: PROMPT_VERSION,
+      provider: "gemini",
       requestedModel: "fake-model",
       responseModel: "fake-model-001",
       latencyMs: result.metadata.latencyMs,
