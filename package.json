@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check:data": "tsx scripts/check-data.ts"
+    "check:data": "tsx scripts/check-data.ts",
+    "check:evaluation": "tsx --test scripts/check-evaluation.ts",
+    "check": "npm run check:data && npm run check:evaluation"
   },
   "dependencies": {
     "next": "16.5.3",

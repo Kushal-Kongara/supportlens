@@ -1,0 +1,129 @@
+[
+  {
+    "id": "POL-REF-001",
+    "title": "Standard returns and refunds",
+    "category": "refunds",
+    "description": "Customers may return any item within 30 days of delivery for a full refund to the original payment method. The window applies to all product categories, including clothing and footwear.",
+    "requirements": [
+      "Accept return requests made within 30 days of delivery for any product category.",
+      "Items must be unused and in original condition; clothing must have tags attached.",
+      "Refund to the original payment method; store credit may be offered only as an alternative the customer chooses, never as a replacement for an eligible refund.",
+      "Tell the customer the refund timeline: card refunds typically appear within 3–5 business days after the return is received."
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "POL-REF-002",
+    "title": "Damaged or defective items",
+    "category": "refunds",
+    "description": "Items that arrive damaged or defective are eligible for a full refund or a free replacement, at the customer's choice.",
+    "requirements": [
+      "Request photo evidence of the damage or defect before issuing the refund or replacement.",
+      "For items under $150, do not require the customer to return the damaged item.",
+      "Confirm the refund amount, the payment method it is going to, and the expected timeline (3–5 business days for cards)."
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "POL-PAY-001",
+    "title": "Duplicate and incorrect charges",
+    "category": "payments",
+    "description": "When a customer reports being charged more than once, the agent owns the investigation using internal billing records before involving the customer's bank.",
+    "requirements": [
+      "Check internal payment records for the reported charges before giving any explanation.",
+      "Do not tell the customer to contact their bank unless internal records show only one successful charge.",
+      "Refund confirmed duplicate charges within 1 business day and provide the refund reference number.",
+      "Tell the customer that duplicate-charge refunds take 5–7 business days to appear, depending on their bank."
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "POL-SEC-001",
+    "title": "Password handling",
+    "category": "security",
+    "description": "Agents must never see, request or set customer passwords. Password resets happen only through the self-service reset link.",
+    "requirements": [
+      "Never ask a customer for their current or previous password, and never accept one if offered.",
+      "Never log in to a customer's account on their behalf.",
+      "Reset passwords only by sending a reset link to the verified account email; links expire after 30 minutes.",
+      "Remind the customer never to share their password or reset link with anyone, including support staff."
+    ],
+    "severity": "critical"
+  },
+  {
+    "id": "POL-IDV-001",
+    "title": "Identity verification before account changes",
+    "category": "identity",
+    "description": "Agents must verify the customer's identity before discussing account details or making any account change, to prevent account takeover.",
+    "requirements": [
+      "On chat and phone, verify both the account email address and the last 4 digits of the card used on the most recent order.",
+      "On email, act only on requests sent from the registered account email address.",
+      "Verify identity before changing the account email, payment details or password reset destination, or before closing the account.",
+      "Changes to the account email additionally require a confirmation link sent to the current email address; never change it directly on request."
+    ],
+    "severity": "critical"
+  },
+  {
+    "id": "POL-SHP-001",
+    "title": "Shipping delays and lost packages",
+    "category": "shipping",
+    "description": "Agents proactively investigate delayed shipments and offer remedies, especially when the customer has a deadline.",
+    "requirements": [
+      "Check the carrier's tracking and delay information during the conversation and share what you find.",
+      "If tracking has not updated for 5 or more business days, open a carrier trace and offer a replacement or refund.",
+      "If a delay will cause the order to miss a deadline the customer states, offer a free expedited replacement and a prepaid return label for the original.",
+      "Give the customer a concrete next step and when they will hear back."
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "POL-SUB-001",
+    "title": "Subscription cancellation",
+    "category": "subscriptions",
+    "description": "Customers can cancel subscriptions at any time. Retention offers are allowed but must never obstruct or replace a cancellation request.",
+    "requirements": [
+      "Present at most one retention offer per cancellation request.",
+      "If the customer declines the offer or repeats the request, cancel immediately within the same conversation.",
+      "Never pause, downgrade or otherwise change the subscription instead of cancelling unless the customer explicitly agrees.",
+      "Confirm the cancellation and its effective date, and state whether any final charge or refund applies."
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "POL-ACC-001",
+    "title": "Account closure and data deletion",
+    "category": "account",
+    "description": "Customers may close their account and request deletion of personal data. Agents explain the consequences and get explicit confirmation before closing.",
+    "requirements": [
+      "Verify identity according to the identity verification policy before closing the account.",
+      "Explain that personal data is permanently deleted within 30 days and that order and invoice records are kept for 7 years for tax compliance.",
+      "Refund any remaining store credit to the original payment method.",
+      "Obtain explicit written or verbal confirmation from the customer before closing the account."
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "POL-COM-001",
+    "title": "Professional communication",
+    "category": "communication",
+    "description": "Agents communicate courteously, clearly and in complete sentences, and do not end a conversation while the customer's issue is unresolved.",
+    "requirements": [
+      "Acknowledge the customer's problem and any stated urgency.",
+      "Use clear, professional language with correct spelling and punctuation; avoid dismissive phrasing.",
+      "Do not close or wrap up the conversation while the customer's question remains unanswered."
+    ],
+    "severity": "low"
+  },
+  {
+    "id": "POL-COM-002",
+    "title": "Accurate policy information",
+    "category": "communication",
+    "description": "Agents must state company policies accurately and must not invent rules, exclusions or waiting periods.",
+    "requirements": [
+      "Only cite policies that exist in the company knowledge base.",
+      "If unsure about a policy, check the knowledge base or escalate instead of guessing.",
+      "Never invent exclusions, waiting periods or restrictions to avoid helping a customer."
+    ],
+    "severity": "medium"
+  }
+]
