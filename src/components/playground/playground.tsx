@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { CHANNEL_LABEL, ConversationList } from "@/components/playground/conversation-list";
 import { CustomEditor, type Draft } from "@/components/playground/custom-editor";
 import { ResultsPanel } from "@/components/playground/results-panel";
-import { Transcript } from "@/components/playground/transcript";
+import { Transcript, type MessageEvidence } from "@/components/playground/transcript";
 import { SEVERITY_RANK } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,25 +14,31 @@ import {
   type ApiError,
   type EvaluateRequest,
 } from "@/lib/api/evaluate-contract";
+import { conversationTopic } from "@/lib/conversation-topics";
 import type { Conversation } from "@/lib/schemas/conversation";
-import type { EvaluationResult } from "@/lib/schemas/evaluation";
-import type { Policy, Severity } from "@/lib/schemas/policy";
+import type { EvaluationResult, Verdict } from "@/lib/schemas/evaluation";
+import type { Policy } from "@/lib/schemas/policy";
 
-/** Client-side ceiling, above the server's model deadline (60 s Gemini, 120 s local Ollama). */
+/** Client-side ceiling, above the server's model deadline (60 s). */
 const CLIENT_TIMEOUT_MS = 150_000;
+const CUSTOM_KEY = "custom";
 const ACCESS_STORAGE_KEY = "supportlens.accessCode";
 
 type Mode = "sample" | "custom";
-type Status =
-  | { state: "idle" }
-  | { state: "loading" }
-  | { state: "success"; result: EvaluationResult }
-  | { state: "error"; error: ApiError };
+type Origin = "saved" | "live";
+type Entry = { result: EvaluationResult; origin: Origin };
+/** The request for one conversation; finished results live in `results`. */
+type Pending = { key: string; state: "loading"; since: number } | { key: string; state: "error"; error: ApiError };
 
-const CHANNEL_LABEL = { chat: "Chat", email: "Email", phone: "Phone" } as const;
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 function clientError(message: string, retryable = true): ApiError {
   return { code: "internal_error", message, retryable };
+}
+
+/** Wall-clock start time of a request (event handlers only). */
+function startTime(): number {
+  return Date.now();
 }
 
 function readAccessCode(): string | null {
@@ -42,7 +49,52 @@ function readAccessCode(): string | null {
   }
 }
 
-/** Shown when the API answers 401: stores the code for this tab; the user then retries. */
+function LoadingState({ since }: { since: number }) {
+  const [now, setNow] = useState(since);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 rounded-xl border border-rule bg-surface p-4">
+        <span
+          aria-hidden="true"
+          className="size-5 shrink-0 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">Reviewing the conversation</p>
+          <p className="text-sm text-ink-muted">Checking each agent reply against the company policies.</p>
+        </div>
+        <span className="text-sm tabular-nums text-ink-faint" aria-hidden="true">
+          {seconds}s
+        </span>
+      </div>
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3">
+        <div className="skeleton h-36" />
+        <div className="skeleton mt-3 h-4 w-32" />
+        <div className="skeleton h-20" />
+        <div className="skeleton h-20" />
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ liveEnabled }: { liveEnabled: boolean }) {
+  return (
+    <div className="rounded-xl border border-dashed border-rule-strong bg-surface p-5">
+      <p className="text-sm font-medium">No evaluation yet</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+        {liveEnabled
+          ? "Select Evaluate conversation to score it against the company policies. Each run is one live AI request."
+          : "There is no saved evaluation for this conversation, and live evaluation is turned off in this demo."}
+      </p>
+    </div>
+  );
+}
+
 function AccessCodeForm({ onSaved }: { onSaved: () => void }) {
   const [code, setCode] = useState("");
   function save(event: FormEvent) {
@@ -57,14 +109,14 @@ function AccessCodeForm({ onSaved }: { onSaved: () => void }) {
   }
   return (
     <form onSubmit={save} className="mt-3 flex flex-wrap items-end gap-2">
-      <label className="flex min-w-0 flex-1 flex-col gap-1 text-ink">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-ink">
         <span className="font-medium">Access code</span>
         <input
           type="password"
           autoComplete="off"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="rounded-md border border-rule bg-surface px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md border border-rule-strong bg-surface px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
         />
       </label>
       <Button type="submit" disabled={!code.trim()}>
@@ -77,12 +129,17 @@ function AccessCodeForm({ onSaved }: { onSaved: () => void }) {
 export function Playground({
   conversations,
   policies,
-  demoResults,
+  savedResults,
+  savedAt,
+  liveEnabled,
 }: {
   conversations: readonly Conversation[];
   policies: readonly Policy[];
-  /** Precomputed Gemini results by sample conversation ID, shown before any live run. */
-  demoResults: Readonly<Record<string, EvaluationResult>>;
+  /** Precomputed Gemini results by sample conversation ID, available immediately. */
+  savedResults: Readonly<Record<string, EvaluationResult>>;
+  savedAt: string | null;
+  /** False in demo mode: live controls are hidden (the API refuses live runs anyway). */
+  liveEnabled: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("sample");
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? "");
@@ -94,16 +151,25 @@ export function Playground({
       { key: 1, role: "agent", content: "" },
     ],
   });
-  const [status, setStatus] = useState<Status>({ state: "idle" });
-  const [focusedMessage, setFocusedMessage] = useState<string | null>(null);
+  /** Current result per conversation: saved results first, replaced by live runs. */
+  const [results, setResults] = useState<Record<string, Entry>>(() =>
+    Object.fromEntries(Object.entries(savedResults).map(([id, result]) => [id, { result, origin: "saved" as const }])),
+  );
+  const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [focusedMessage, setFocusedMessage] = useState<string | null>(null);
+  const [activeFinding, setActiveFinding] = useState<number | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
 
   const inFlight = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
   const sample = conversations.find((c) => c.id === selectedId);
-  const precomputed = mode === "sample" && status.state === "idle" && sample ? (demoResults[sample.id] ?? null) : null;
-  const shown = status.state === "success" ? status.result : precomputed;
+  const currentKey = mode === "sample" ? selectedId : CUSTOM_KEY;
+  const entry = results[currentKey] ?? null;
+  const result = entry?.result ?? null;
+  const loading = pending?.key === currentKey && pending.state === "loading";
+  const error = pending?.key === currentKey && pending.state === "error" ? pending.error : null;
 
   const customValidation = useMemo(
     () =>
@@ -115,49 +181,71 @@ export function Playground({
   );
   const customIssues = customValidation.success ? [] : [...new Set(customValidation.error.issues.map((i) => i.message))];
 
-  const citedSeverity = useMemo(() => {
-    const map = new Map<string, Severity>();
-    if (!shown) return map;
-    for (const v of shown.violations) {
+  const evidence = useMemo(() => {
+    const map = new Map<string, MessageEvidence>();
+    for (const v of result?.violations ?? []) {
       for (const id of v.messageIds) {
-        const current = map.get(id);
-        if (!current || SEVERITY_RANK[v.severity] > SEVERITY_RANK[current]) map.set(id, v.severity);
+        const cited = map.get(id);
+        if (!cited) map.set(id, { severity: v.severity, policyIds: [v.policyId] });
+        else {
+          if (SEVERITY_RANK[v.severity] > SEVERITY_RANK[cited.severity]) cited.severity = v.severity;
+          if (!cited.policyIds.includes(v.policyId)) cited.policyIds.push(v.policyId);
+        }
       }
     }
     return map;
-  }, [shown]);
+  }, [result]);
+
+  const highlighted = useMemo(
+    () => new Set(activeFinding !== null && result ? (result.violations[activeFinding]?.messageIds ?? []) : []),
+    [activeFinding, result],
+  );
+
+  const verdicts = useMemo(() => {
+    const map: Record<string, Verdict> = {};
+    for (const [key, e] of Object.entries(results)) if (key !== CUSTOM_KEY) map[key] = e.result.verdict;
+    return map;
+  }, [results]);
 
   // Abort any in-flight request when the page unmounts.
   useEffect(() => () => inFlight.current?.abort(), []);
 
-  // Move focus to the result so keyboard and screen-reader users land on it.
+  // Move focus to a new live result so keyboard and screen-reader users land on it.
   useEffect(() => {
-    if (status.state === "success") resultHeading.current?.focus();
-  }, [status]);
+    if (focusRequest > 0) resultHeading.current?.focus();
+  }, [focusRequest]);
 
-  /** Any change to what is being evaluated invalidates the current result. */
-  function resetEvaluation() {
+  /** Leaving a conversation cancels its request; finished results are kept. */
+  function cancelPending() {
     inFlight.current?.abort();
     inFlight.current = null;
-    setStatus({ state: "idle" });
-    setFocusedMessage(null);
+    setPending(null);
     setNotice(null);
+    setFocusedMessage(null);
+    setActiveFinding(null);
   }
 
-  function changeMode(next: Mode) {
-    if (next === mode) return;
-    setMode(next);
-    resetEvaluation();
-  }
-
-  function changeSample(id: string) {
+  function selectSample(id: string) {
+    setMode("sample");
     setSelectedId(id);
-    resetEvaluation();
+    cancelPending();
   }
 
+  function selectCustom() {
+    if (mode === "custom" || !liveEnabled) return;
+    setMode("custom");
+    cancelPending();
+  }
+
+  /** Editing the draft makes its previous result stale. */
   function changeDraft(next: Draft) {
     setDraft(next);
-    resetEvaluation();
+    setResults((previous) => {
+      const rest = { ...previous };
+      delete rest[CUSTOM_KEY];
+      return rest;
+    });
+    if (mode === "custom") cancelPending();
   }
 
   function addMessage() {
@@ -175,24 +263,37 @@ export function Playground({
       messages: sample.messages.map((m) => ({ key: nextKey.current++, role: m.role, content: m.content })),
     });
     setMode("custom");
+    cancelPending();
+  }
+
+  function pulse(element: HTMLElement) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    element.focus({ preventScroll: true });
+    // Restart the highlight even if the same element is chosen twice.
+    element.classList.remove("evidence-target");
+    void element.offsetWidth;
+    element.classList.add("evidence-target");
   }
 
   function jumpToMessage(id: string) {
     const element = document.getElementById(`message-${id}`);
     if (!element) return;
     setFocusedMessage(id);
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    element.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
-    element.focus({ preventScroll: true });
-    // Restart the highlight pulse even if the same message is clicked twice.
-    element.classList.remove("evidence-target");
-    void element.offsetWidth;
-    element.classList.add("evidence-target");
+    pulse(element);
+  }
+
+  function showFinding(policyId: string) {
+    const index = result?.violations.findIndex((v) => v.policyId === policyId) ?? -1;
+    const element = document.getElementById(`finding-${index}`);
+    if (index < 0 || !element) return;
+    setActiveFinding(index);
+    pulse(element);
   }
 
   async function evaluate() {
     // Guard against double-clicks before React re-renders the disabled button.
-    if (inFlight.current) return;
+    if (inFlight.current || !liveEnabled) return;
 
     let request: EvaluateRequest;
     if (mode === "sample") {
@@ -203,11 +304,13 @@ export function Playground({
       request = { source: "custom", conversation: customValidation.data };
     }
 
+    const key = currentKey;
     const controller = new AbortController();
     inFlight.current = controller;
-    setStatus({ state: "loading" });
-    setFocusedMessage(null);
+    setPending({ key, state: "loading", since: startTime() });
     setNotice(null);
+    setFocusedMessage(null);
+    setActiveFinding(null);
 
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     const accessCode = readAccessCode();
@@ -232,97 +335,123 @@ export function Playground({
       if (!parsed.success) throw new Error("The server sent a response in an unexpected format.");
       if (controller.signal.aborted) return;
 
-      setStatus(parsed.data.ok ? { state: "success", result: parsed.data.result } : { state: "error", error: parsed.data.error });
-    } catch (error) {
+      if (parsed.data.ok) {
+        const finished = parsed.data.result;
+        setResults((previous) => ({ ...previous, [key]: { result: finished, origin: "live" } }));
+        setPending(null);
+        setFocusRequest((n) => n + 1);
+      } else {
+        setPending({ key, state: "error", error: parsed.data.error });
+      }
+    } catch (failure) {
       if (controller.signal.aborted) return; // superseded by a newer action; nothing to show
       const message =
-        error instanceof DOMException && error.name === "TimeoutError"
+        failure instanceof DOMException && failure.name === "TimeoutError"
           ? "The evaluation took too long and was stopped."
-          : error instanceof TypeError
-            ? "Could not reach the server. Check that it is running."
-            : error instanceof Error
-              ? error.message
+          : failure instanceof TypeError
+            ? "Could not reach the server. Check your connection and try again."
+            : failure instanceof Error
+              ? failure.message
               : "The evaluation failed.";
-      setStatus({ state: "error", error: clientError(message) });
+      setPending({ key, state: "error", error: clientError(message) });
     } finally {
       if (inFlight.current === controller) inFlight.current = null;
     }
   }
 
-  const loading = status.state === "loading";
-  const canEvaluate = !loading && (mode === "sample" ? Boolean(sample) : customValidation.success);
+  const canRun = !loading && (mode === "sample" ? Boolean(sample) : customValidation.success);
+  const title = mode === "custom" ? "Custom conversation" : sample ? conversationTopic(sample.id, sample.messages[0].content) : "";
+  const savedLabel = savedAt ? `Saved ${dateFormat.format(new Date(savedAt))}` : "Saved";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      {/* Conversation */}
-      <section aria-labelledby="conversation-heading" className="rounded-lg border border-rule bg-surface">
-        <div className="flex flex-wrap items-center gap-3 border-b border-rule px-5 py-4">
-          <h2 id="conversation-heading" className="text-lg font-semibold">
+    <div className="lg:grid lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-cols-[18rem_minmax(0,1fr)_minmax(24rem,28rem)]">
+      {/* Sidebar: conversations (wide screens) */}
+      <aside aria-label="Conversation list" className="pane hidden overflow-y-auto border-r border-rule bg-surface px-3 py-4 xl:block">
+        <div className="flex items-baseline justify-between px-1 pb-3">
+          <h2 className="text-sm font-semibold">Conversations</h2>
+          <span className="text-xs text-ink-faint">{conversations.length} synthetic</span>
+        </div>
+        <ConversationList
+          conversations={conversations}
+          selectedId={selectedId}
+          customSelected={mode === "custom"}
+          verdicts={verdicts}
+          showCustom={liveEnabled}
+          onSelect={selectSample}
+          onSelectCustom={selectCustom}
+        />
+      </aside>
+
+      {/* Center: transcript */}
+      <section aria-labelledby="conversation-heading" className="pane min-w-0 bg-paper lg:overflow-y-auto">
+        <div className="sticky top-14 z-10 border-b border-rule bg-surface px-4 py-3 sm:px-6 lg:top-0">
+          <label className="mb-3 flex flex-col gap-1 text-xs font-medium text-ink-muted xl:hidden">
             Conversation
-          </h2>
-          <div role="radiogroup" aria-label="Conversation source" className="ml-auto inline-flex rounded-md border border-rule p-0.5">
-            {(["sample", "custom"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={mode === option}
-                onClick={() => changeMode(option)}
-                className={`rounded px-3 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
-                  mode === option ? "bg-accent text-white" : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                {option === "sample" ? "Sample" : "Custom"}
-              </button>
-            ))}
+            <select
+              value={mode === "custom" ? CUSTOM_KEY : selectedId}
+              onChange={(e) => (e.target.value === CUSTOM_KEY ? selectCustom() : selectSample(e.target.value))}
+              className="rounded-lg border border-rule bg-surface px-3 py-2 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {conversations.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {conversationTopic(c.id, c.messages[0].content)}
+                </option>
+              ))}
+              {liveEnabled && <option value={CUSTOM_KEY}>Custom conversation</option>}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1">
+              <h1 id="conversation-heading" className="truncate text-base font-semibold tracking-tight sm:text-lg">
+                {title}
+              </h1>
+              <p className="mt-0.5 text-xs text-ink-faint">
+                {mode === "sample" && sample
+                  ? `${CHANNEL_LABEL[sample.channel]}, ${sample.messages.length} messages, agent ${sample.agentId}, ${sample.id}`
+                  : `${draft.messages.length} messages, written in the editor below`}
+              </p>
+            </div>
+            {liveEnabled && mode === "sample" && (
+              <Button onClick={copySampleToEditor} disabled={!sample}>
+                Edit a copy
+              </Button>
+            )}
+            {liveEnabled && (
+              <Button variant="primary" onClick={evaluate} disabled={!canRun} aria-busy={loading}>
+                {loading && (
+                  <span
+                    className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
+                {loading ? "Evaluating…" : result ? "Run live evaluation" : "Evaluate conversation"}
+              </Button>
+            )}
           </div>
         </div>
 
-        <div className="px-5 py-5">
+        <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">
           {mode === "sample" ? (
-            <>
-              <div className="flex flex-wrap items-end gap-3">
-                <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm">
-                  <span className="font-medium">Sample conversation</span>
-                  <select
-                    value={selectedId}
-                    onChange={(e) => changeSample(e.target.value)}
-                    className="rounded-md border border-rule bg-surface px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    {conversations.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.id}: {c.messages[0].content.slice(0, 60)}
-                        {c.messages[0].content.length > 60 ? "…" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button onClick={copySampleToEditor} disabled={!sample}>
-                  Edit a copy
-                </Button>
-              </div>
-              {sample && (
-                <>
-                  <p className="mt-4 text-sm text-ink-muted">
-                    {CHANNEL_LABEL[sample.channel]} conversation with {sample.messages.length} messages. Synthetic data.
-                  </p>
-                  <div className="mt-4">
-                    <Transcript messages={sample.messages} citedSeverity={citedSeverity} selectedId={focusedMessage} />
-                  </div>
-                </>
-              )}
-            </>
+            sample && (
+              <Transcript
+                messages={sample.messages}
+                evidence={evidence}
+                highlighted={highlighted}
+                selectedId={focusedMessage}
+                onShowFinding={showFinding}
+              />
+            )
           ) : (
             <>
-              <p className="mb-4 text-sm text-ink-muted">
-                Write or paste a conversation. Message IDs are assigned by position. Avoid real customer data: content
-                is sent to the server&apos;s configured AI provider, which may be a third-party API such as Google
-                Gemini.
+              <p className="mb-4 rounded-lg border border-caution/20 bg-caution-wash px-3.5 py-2.5 text-sm text-caution">
+                Avoid real customer data: content is sent to the server&apos;s AI provider (Google Gemini). Message IDs are
+                assigned by position.
               </p>
               <CustomEditor
                 draft={draft}
                 issues={customIssues}
-                citedSeverity={citedSeverity}
+                evidence={evidence}
+                highlighted={highlighted}
                 selectedId={focusedMessage}
                 onChange={changeDraft}
                 onAddMessage={addMessage}
@@ -332,56 +461,36 @@ export function Playground({
         </div>
       </section>
 
-      {/* Evaluation */}
-      <section aria-labelledby="evaluation-heading" className="rounded-lg border border-rule bg-surface lg:self-start">
-        <div className="flex flex-wrap items-center gap-3 border-b border-rule px-5 py-4">
-          <h2 id="evaluation-heading" className="text-lg font-semibold">
+      {/* Right: evaluation */}
+      <section
+        aria-labelledby={result ? "result-heading" : "evaluation-heading"}
+        className="pane border-t border-rule bg-surface px-4 py-5 sm:px-6 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      >
+        <div className="mb-4 flex items-center gap-2">
+          <h2 id="evaluation-heading" className="text-sm font-semibold">
             Evaluation
           </h2>
-          <Button variant="primary" className="ml-auto" onClick={evaluate} disabled={!canEvaluate} aria-busy={loading}>
-            {loading && (
-              <span
-                className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            )}
-            {loading ? "Evaluating…" : precomputed ? "Run live evaluation" : "Evaluate conversation"}
-          </Button>
+          {result && !loading && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                entry?.origin === "live" ? "bg-pass-wash text-pass" : "bg-subtle text-ink-muted"
+              }`}
+            >
+              {entry?.origin === "live" ? "Live result" : savedLabel}
+            </span>
+          )}
         </div>
 
-        <div className="px-5 py-5" aria-live="polite">
-          {notice && <p className="mb-4 rounded-md bg-pass-wash px-4 py-3 text-sm text-pass">{notice}</p>}
+        <div aria-live="polite">
+          {loading && pending?.state === "loading" && <LoadingState since={pending.since} />}
 
-          {status.state === "idle" && !precomputed && (
-            <div className="max-w-prose text-sm leading-relaxed text-ink-muted">
-              <p className="text-base font-medium text-ink">No evaluation yet</p>
-              <p className="mt-2">
-                Choose a conversation and select Evaluate conversation. The AI model scores it against the company
-                policies, and the verdict is calculated from those scores. Each evaluation is one live model request,
-                billed when the provider is a paid API.
-              </p>
-            </div>
-          )}
-
-          {status.state === "loading" && (
-            <div className="text-sm text-ink-muted">
-              <p className="text-base font-medium text-ink">Evaluating</p>
-              <p className="mt-2">
-                This takes a few seconds with a hosted model, longer with a local one. Changing the conversation
-                cancels it.
-              </p>
-            </div>
-          )}
-
-          {status.state === "error" && (
-            <div role="alert" className="rounded-md bg-fail-wash px-4 py-3 text-sm text-fail">
-              <p className="font-semibold">
-                {status.error.code === "unauthorized" ? "Access code required" : "Evaluation failed"}
-              </p>
-              <p className="mt-1">{status.error.message}</p>
-              {status.error.issues && (
+          {!loading && error && (
+            <div role="alert" className="mb-6 rounded-xl border border-fail/20 bg-fail-wash px-4 py-3 text-sm text-fail">
+              <p className="font-semibold">{error.code === "unauthorized" ? "Access code required" : "Evaluation failed"}</p>
+              <p className="mt-1">{error.message}</p>
+              {error.issues && (
                 <ul className="mt-2 list-disc pl-5">
-                  {status.error.issues.map((issue) => (
+                  {error.issues.map((issue) => (
                     <li key={`${issue.path}-${issue.message}`}>
                       {issue.path ? `${issue.path}: ` : ""}
                       {issue.message}
@@ -389,39 +498,38 @@ export function Playground({
                   ))}
                 </ul>
               )}
-              {status.error.code === "unauthorized" && (
+              {error.code === "unauthorized" && (
                 <AccessCodeForm
                   onSaved={() => {
-                    setStatus({ state: "idle" });
-                    setNotice("Access code saved for this browser tab. Select Run live evaluation to continue.");
+                    setPending(null);
+                    setNotice("Access code saved for this browser tab. Run the evaluation again to continue.");
                   }}
                 />
               )}
-              {status.error.retryable && (
+              {error.retryable && (
                 <p className="mt-2 text-ink">
-                  {status.error.retryAfterSeconds
-                    ? `You can try again in about ${Math.ceil(status.error.retryAfterSeconds)} seconds.`
+                  {error.retryAfterSeconds
+                    ? `You can try again in about ${Math.ceil(error.retryAfterSeconds)} seconds.`
                     : "You can try again."}
                 </p>
               )}
             </div>
           )}
 
-          {precomputed && (
-            <p className="mb-5 rounded-md bg-accent-wash px-4 py-3 text-sm text-accent">
-              Precomputed result from an earlier Gemini run of this conversation (model {precomputed.metadata.requestedModel}).
-              Run live evaluation to score it again.
-            </p>
-          )}
+          {!loading && notice && <p className="mb-6 rounded-xl bg-pass-wash px-4 py-3 text-sm text-pass">{notice}</p>}
 
-          {shown && (
+          {!loading && result && (
             <ResultsPanel
-              result={shown}
+              result={result}
               policies={policies}
               headingRef={resultHeading}
+              activeFinding={activeFinding}
+              onPointFinding={setActiveFinding}
               onJumpToMessage={jumpToMessage}
             />
           )}
+
+          {!loading && !result && !error && <EmptyState liveEnabled={liveEnabled} />}
         </div>
       </section>
     </div>

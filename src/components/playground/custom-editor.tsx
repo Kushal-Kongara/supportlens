@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { SEVERITY_RULE } from "@/components/ui/badges";
+import { SEVERITY_RULE, SEVERITY_TEXT } from "@/components/ui/badges";
+import type { MessageEvidence } from "@/components/playground/transcript";
 import { customMessageId, EVALUATE_LIMITS } from "@/lib/api/evaluate-contract";
 import type { Channel, Role } from "@/lib/schemas/conversation";
-import type { Severity } from "@/lib/schemas/policy";
 
 export interface DraftMessage {
   key: number;
@@ -20,14 +20,16 @@ export interface Draft {
 export function CustomEditor({
   draft,
   issues,
-  citedSeverity,
+  evidence,
+  highlighted,
   selectedId,
   onChange,
   onAddMessage,
 }: {
   draft: Draft;
   issues: string[];
-  citedSeverity: ReadonlyMap<string, Severity>;
+  evidence: ReadonlyMap<string, MessageEvidence>;
+  highlighted: ReadonlySet<string>;
   selectedId: string | null;
   onChange: (draft: Draft) => void;
   onAddMessage: () => void;
@@ -55,7 +57,7 @@ export function CustomEditor({
       <ol className="flex flex-col gap-3" aria-label="Custom conversation messages">
         {draft.messages.map((message, index) => {
           const id = customMessageId(index);
-          const severity = citedSeverity.get(id);
+          const severity = evidence.get(id)?.severity;
           const length = message.content.trim().length;
           const over = length > EVALUATE_LIMITS.maxMessageChars;
           return (
@@ -64,9 +66,9 @@ export function CustomEditor({
               id={`message-${id}`}
               tabIndex={-1}
               aria-current={selectedId === id ? "true" : undefined}
-              className={`rounded-md border-l-4 bg-surface px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                severity ? SEVERITY_RULE[severity] : "border-rule"
-              } ${selectedId === id ? "ring-2 ring-accent/40" : ""}`}
+              className={`scroll-mt-24 rounded-lg border border-l-4 border-rule bg-surface px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                severity ? SEVERITY_RULE[severity] : ""
+              } ${selectedId === id || highlighted.has(id) ? "ring-2 ring-accent/45" : ""}`}
             >
               <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
                 <span>{id}</span>
@@ -81,7 +83,7 @@ export function CustomEditor({
                     <option value="agent">Agent</option>
                   </select>
                 </label>
-                {severity && <span className="font-medium text-ink">Cited as evidence</span>}
+                {severity && <span className={`font-medium ${SEVERITY_TEXT[severity]}`}>Cited as evidence</span>}
                 <Button
                   variant="ghost"
                   className="ml-auto px-2 py-1 text-xs"
@@ -99,7 +101,7 @@ export function CustomEditor({
                   onChange={(e) => update(message.key, { content: e.target.value })}
                   rows={3}
                   placeholder={message.role === "agent" ? "What the agent wrote" : "What the customer wrote"}
-                  className="w-full resize-y rounded border border-rule bg-paper px-3 py-2 font-serif text-[15px] leading-relaxed focus-visible:outline-2 focus-visible:outline-accent"
+                  className="w-full resize-y rounded border border-rule bg-paper px-3 py-2 text-[15px] leading-relaxed focus-visible:outline-2 focus-visible:outline-accent"
                 />
               </label>
               <p className={`mt-1 text-right text-xs ${over ? "font-medium text-fail" : "text-ink-muted"}`}>

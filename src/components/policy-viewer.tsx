@@ -17,27 +17,32 @@ export function PolicyViewer({ policies }: { policies: readonly Policy[] }) {
   const categories = [...new Set(policies.map((p) => p.category))];
 
   return (
-    <section id="policies" aria-labelledby="policies-heading" className="scroll-mt-6">
+    <section id="policies" aria-labelledby="policies-heading">
       <div className="max-w-prose">
-        <h2 id="policies-heading" className="text-lg font-semibold">
+        <h1 id="policies-heading" className="text-2xl font-semibold tracking-tight">
           Company policies
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          The rules every evaluation is checked against. Severity is set here, not by the AI. Any critical violation
-          fails the conversation.
+        </h1>
+        <p className="mt-2 text-ink-muted">
+          The rules every evaluation is checked against. Severity is set here, not by the AI, and any critical
+          violation fails the conversation.
+        </p>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+          <span>{policies.length} policies</span>
+          <span>{policies.filter((p) => p.severity === "critical").length} critical</span>
+          <span>{categories.length} categories</span>
         </p>
       </div>
 
-      <div className="mt-5 grid gap-x-8 gap-y-6 md:grid-cols-2">
+      <div className="mt-8 grid gap-x-6 gap-y-6 md:grid-cols-2">
         {categories.map((category) => (
-          <div key={category}>
-            <h3 className="border-b border-rule pb-2 text-sm font-semibold text-ink-muted">{CATEGORY_LABEL[category]}</h3>
+          <div key={category} className="rounded-xl border border-rule bg-surface p-4">
+            <h2 className="border-b border-rule pb-2 text-sm font-semibold text-ink-muted">{CATEGORY_LABEL[category]}</h2>
             <ul className="mt-2 flex flex-col">
               {policies
                 .filter((p) => p.category === category)
                 .map((policy) => (
                   <li key={policy.id} id={`policy-${policy.id}`} className="scroll-mt-6">
-                    <details className="group rounded-md px-2 py-2 open:bg-surface">
+                    <details className="group rounded-md px-2 py-2 open:bg-subtle">
                       <summary className="flex cursor-pointer list-none items-start gap-3 rounded focus-visible:outline-2 focus-visible:outline-accent">
                         <span
                           aria-hidden="true"

@@ -1,0 +1,6 @@
+# Never upload local secrets or build output with the source.
+.env*
+!.env.example
+.next
+node_modules
+*.pem
