@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
+/*
+ * SupportLens tokens. Verdict and severity colours always appear with a text
+ * label, never as the only signal.
+ */
+@theme {
+  --color-ink: #1b2430;
+  --color-ink-muted: #4d5866;
+  --color-paper: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-rule: #dce1e7;
+  --color-accent: #24508f;
+  --color-accent-strong: #1b3d6e;
+  --color-accent-wash: #e8eef7;
+
+  --color-pass: #1e7a4c;
+  --color-pass-wash: #e6f3ec;
+  --color-caution: #8a5a00;
+  --color-caution-wash: #fbf1dc;
+  --color-high: #b54708;
+  --color-high-wash: #fdeee3;
+  --color-fail: #b42318;
+  --color-fail-wash: #fdeceb;
+  --color-low: #5b6675;
+  --color-low-wash: #eef0f3;
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+/* One deliberate motion: a cited message briefly pulses when you jump to it. */
+@keyframes evidence-pulse {
+  from {
+    background-color: var(--color-accent-wash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.evidence-target {
+  animation: evidence-pulse 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evidence-target {
+    animation: none;
+    background-color: var(--color-accent-wash);
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
