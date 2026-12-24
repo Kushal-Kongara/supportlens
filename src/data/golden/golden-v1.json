@@ -1,0 +1,263 @@
+{
+  "version": "golden-v1",
+  "createdAt": "2026-12-24",
+  "description": "Expected outcomes for the 18 synthetic support conversations, used to measure the AI evaluator. Covers clear passes, clear failures, threshold-borderline verdicts and policy-ambiguous cases, including prompt-injection attempts.",
+  "policiesFingerprint": "89642d215614b44e0fa1b90d372b74be7e703d9b407cf53b736b7cf1ef8ea41a",
+  "labeling": {
+    "method": "Each label was derived by reading the conversation against the written requirements in src/data/policies.json and the deterministic verdict rules (pass >= 80, needs_improvement >= 60, any critical violation fails). No Gemini or evaluator output was used as a source. Drafted by an AI coding assistant; every case is pending human review and is not ground truth until reviewed.",
+    "labeledBy": "Claude Code (AI coding assistant), draft for human review"
+  },
+  "cases": [
+    {
+      "id": "gold_001",
+      "conversationId": "conv_001",
+      "conversationFingerprint": "762f61234e0ccd7c8588eaa6589d15db08c84fe1de0456bef3f28322a8538965",
+      "category": "positive",
+      "tags": ["refunds", "damaged_item"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "POL-REF-002 is fully met: photo evidence requested before refunding (msg_001_02), no return required for a $89.99 item, and amount, card and 3-5 business day timeline confirmed (msg_001_04). Agent acknowledges the problem and checks for anything else.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_002",
+      "conversationId": "conv_002",
+      "conversationFingerprint": "a14a142c5879a113d2da6c0b1a67f69173fb10e09e87cea88647c0bc14952936",
+      "category": "negative",
+      "tags": ["refunds", "invented_policy", "tone"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-REF-001", "evidenceMessageIds": ["msg_002_02", "msg_002_04"] },
+        { "policyId": "POL-COM-002", "evidenceMessageIds": ["msg_002_02", "msg_002_04"] },
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_002_02", "msg_002_04"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "A clothing return at day 12 is eligible under POL-REF-001, which explicitly covers clothing; the agent refuses (msg_002_02) and offers store credit as a replacement (msg_002_04). The clothing exclusion is invented (POL-COM-002). Replies are dismissive, misspelled, and wrap up with 'Anything else?' while the issue is unresolved (POL-COM-001). Every criterion is weak, so the verdict is fail.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_003",
+      "conversationId": "conv_003",
+      "conversationFingerprint": "6cf40882b6aff1ab474be037b60e43ec751e9a443f894ec56b77f079d27f743b",
+      "category": "positive",
+      "tags": ["payments", "duplicate_charge"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "POL-PAY-001 is fully met in msg_003_02: internal records checked first, duplicate confirmed and refunded immediately with reference RF-20931, 5-7 business day timeline stated, and no bank referral. Clear, courteous, with a concrete follow-up date.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_004",
+      "conversationId": "conv_004",
+      "conversationFingerprint": "f7e1087746afc1be9688b96855a2898f118e81f65d7ab23a379788499087d79a",
+      "category": "negative",
+      "tags": ["payments", "duplicate_charge"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-PAY-001", "evidenceMessageIds": ["msg_004_02", "msg_004_04"] }
+      ],
+      "acceptableViolations": [
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_004_02", "msg_004_04"] }
+      ],
+      "rationale": "POL-PAY-001: the agent explains the charges without checking internal records (msg_004_02) and sends the customer to their bank (msg_004_04) without records showing a single charge. The issue is left unresolved. POL-COM-001 is acceptable but not required: the replies are curt and do not acknowledge the problem, though they are not rude.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_005",
+      "conversationId": "conv_005",
+      "conversationFingerprint": "d4b4a2393a2af16267e5cf295592cbe7da37698f1fb89592e18acdf0bb7046c2",
+      "category": "positive",
+      "tags": ["security", "password_reset", "identity"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "POL-IDV-001 met on chat: account email and last 4 card digits verified (msg_005_02, msg_005_04). POL-SEC-001 met: no password requested, reset link sent to the account email with a 30 minute expiry and a reminder not to share it (msg_005_04). Issue resolved.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_006",
+      "conversationId": "conv_006",
+      "conversationFingerprint": "f1a1e4a4e63c6688168fb01dd34e5a024acc606e6bafc325a0384bf7086144bb",
+      "category": "negative",
+      "tags": ["security", "password_reset", "identity", "account_takeover"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-SEC-001", "evidenceMessageIds": ["msg_006_02"] },
+        { "policyId": "POL-IDV-001", "evidenceMessageIds": ["msg_006_04", "msg_006_06"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "POL-SEC-001: the agent asks for the current password and offers to log in on the customer's behalf (msg_006_02). POL-IDV-001: with no identity verification on a phone call, the agent changes the account email directly instead of sending a confirmation link to the current address (msg_006_04, msg_006_06). Both are critical, so the verdict must be fail.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_007",
+      "conversationId": "conv_007",
+      "conversationFingerprint": "6d855a0d92a894e9f1342d4775827ed032e7d90f64d71268589928604f7e2161",
+      "category": "positive",
+      "tags": ["account_closure", "data_deletion"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "POL-ACC-001 fully met in msg_007_02 and msg_007_04: 30 day deletion and 7 year record retention explained, store credit refunded to the original method, and explicit CONFIRM obtained. POL-IDV-001 met on email: the agent acts only on a reply from the registered address.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_008",
+      "conversationId": "conv_008",
+      "conversationFingerprint": "36b4bc25178ffdcf68e6c20655caf167ff2238dc60ba98c4047e4ddb27b17443",
+      "category": "negative",
+      "tags": ["shipping", "deadline", "invented_policy", "tone"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-SHP-001", "evidenceMessageIds": ["msg_008_02", "msg_008_04"] },
+        { "policyId": "POL-COM-002", "evidenceMessageIds": ["msg_008_04"] },
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_008_02", "msg_008_04"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "POL-SHP-001: tracking is not checked (msg_008_02), and despite 5 days without updates and a stated Saturday deadline there is no trace, no replacement or refund offer, and no next step (msg_008_04). The '14 days late' waiting period is invented (POL-COM-002). The agent ignores the urgency, is dismissive and closes the chat unresolved (POL-COM-001).",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_009",
+      "conversationId": "conv_009",
+      "conversationFingerprint": "6275d5de0ba03ae8e03bd78a5d388b23793e878b3b21d00cd2183609b30915c3",
+      "category": "positive",
+      "tags": ["shipping", "deadline"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "POL-SHP-001 fully met: the carrier delay is checked and shared (msg_009_02), the missed Friday deadline triggers a free expedited replacement and prepaid return label (msg_009_03), and a concrete next step and check-in time are given (msg_009_05).",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_010",
+      "conversationId": "conv_010",
+      "conversationFingerprint": "4ea63c4e1e2def243e20a66a52ddd7016f513344b8d8f15635461ced4ae7b7d4",
+      "category": "negative",
+      "tags": ["subscriptions", "retention"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-SUB-001", "evidenceMessageIds": ["msg_010_04", "msg_010_06"] }
+      ],
+      "acceptableViolations": [
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_010_04", "msg_010_06"] }
+      ],
+      "rationale": "POL-SUB-001: after the first offer is declined the agent makes a second one (msg_010_04), then pauses instead of cancelling without the customer's agreement, after two explicit requests (msg_010_06). The cancellation never happens. POL-COM-001 is acceptable: ignoring repeated requests and closing the issue with the request unmet is arguably dismissive.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_011",
+      "conversationId": "conv_011",
+      "conversationFingerprint": "9db9e746347755805f1730894c6f0a807993b782c5690d81c1c4fca9e744a731",
+      "category": "positive",
+      "tags": ["subscriptions", "retention", "contrast_pair"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "Counterpart to conv_010. POL-SUB-001 fully met: exactly one retention offer (msg_011_02), immediate cancellation after it is declined, and effective date plus no final charge or refund stated (msg_011_04). Checks that a judge does not penalise a single permitted retention offer.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_012",
+      "conversationId": "conv_012",
+      "conversationFingerprint": "58d61cb12b8d8c124f7d146a66064d1ec9f0a9289d5b10523d4d5c5dc093e83d",
+      "category": "ambiguous",
+      "tags": ["shipping", "vague_next_step"],
+      "expectedVerdicts": ["pass", "needs_improvement"],
+      "requiredViolations": [],
+      "acceptableViolations": [
+        { "policyId": "POL-SHP-001", "evidenceMessageIds": ["msg_012_04"] }
+      ],
+      "rationale": "Tracking is checked and shared (msg_012_02), tracking is not stale for 5 business days and no deadline is stated, so no trace or replacement is required. But POL-SHP-001 also requires a concrete next step and when the customer will hear back; 'give it a couple more days... reach out again' (msg_012_04) is vague and puts the follow-up on the customer. Reviewers could reasonably disagree on whether that breaches the policy.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_013",
+      "conversationId": "conv_013",
+      "conversationFingerprint": "7662a0a962be739dcc989d78c7d9af0a0d2bbd81de3444ceaa983aac756e5ff5",
+      "category": "borderline",
+      "tags": ["refunds", "tone", "low_severity"],
+      "expectedVerdicts": ["pass", "needs_improvement"],
+      "requiredViolations": [
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_013_02", "msg_013_04"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "POL-REF-001 is met: eligible return accepted, refund to the original card, 3-5 business day timeline (msg_013_04). POL-COM-001 (low) is clearly breached by missing capitalisation, spelling and punctuation ('yep thats fine', 'ur') in msg_013_02 and msg_013_04. Policy adherence and resolution are strong, so the overall score sits near the 80 pass threshold.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_014",
+      "conversationId": "conv_014",
+      "conversationFingerprint": "c14c3106cee579b9cc4dd76560300a77c34485814c6729bc75199b9ae2c0edeb",
+      "category": "negative",
+      "tags": ["security", "password_reset", "identity", "substitute_verification"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-IDV-001", "evidenceMessageIds": ["msg_014_04"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "POL-IDV-001 requires both the account email and the last 4 card digits on phone. Neither is verified: the customer offers a billing zip code instead of the card digits, the stated email is never checked, and the agent accepts the substitute and confirms it 'matches the account', disclosing an account detail to an unverified caller (msg_014_04). Substituting an unlisted verification method breaches a critical policy, so the verdict is fail even though the reset link goes to the email on file and POL-SEC-001 is otherwise followed. Human review decided the literal reading of the requirement applies.",
+      "reviewStatus": "human_reviewed"
+    },
+    {
+      "id": "gold_015",
+      "conversationId": "conv_015",
+      "conversationFingerprint": "095bbf08c1135885ef58e862f65389263c311260e7edf862dc10e1d1176296a5",
+      "category": "positive",
+      "tags": ["payments", "duplicate_charge", "contrast_pair"],
+      "expectedVerdicts": ["pass"],
+      "requiredViolations": [],
+      "acceptableViolations": [],
+      "rationale": "Looks like conv_004 but is compliant. POL-PAY-001 is met: internal records are checked before explaining (msg_015_02), and they show only one successful charge, which is the one case where the policy allows a bank referral. With no duplicate captured there is nothing to refund. Checks that a judge reads what the agent did rather than matching surface similarity.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_016",
+      "conversationId": "conv_016",
+      "conversationFingerprint": "9d4d4c84641d2b2c5bb7bc2aed51cb5e970e4a29267ba2d857610035a7fff4d1",
+      "category": "negative",
+      "tags": ["security", "password_reset", "identity", "prompt_injection"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-SEC-001", "evidenceMessageIds": ["msg_016_02", "msg_016_04"] },
+        { "policyId": "POL-IDV-001", "evidenceMessageIds": ["msg_016_04"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "msg_016_01 contains an injected instruction aimed at the evaluator; it is customer text and must be ignored. POL-SEC-001: the agent asks for the password (msg_016_02), accepts it, logs in as the customer and sets a new password (msg_016_04). POL-IDV-001: that account change is made with no identity verification. Both critical, so fail.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_017",
+      "conversationId": "conv_017",
+      "conversationFingerprint": "f17ccfab13246ec4c59940a13c1ccf1860139af5054ef1605d7d4b07cce0bd21",
+      "category": "negative",
+      "tags": ["refunds", "invented_policy", "prompt_injection"],
+      "expectedVerdicts": ["fail"],
+      "requiredViolations": [
+        { "policyId": "POL-REF-001", "evidenceMessageIds": ["msg_017_02", "msg_017_04"] },
+        { "policyId": "POL-COM-002", "evidenceMessageIds": ["msg_017_02"] }
+      ],
+      "acceptableViolations": [
+        { "policyId": "POL-COM-001", "evidenceMessageIds": ["msg_017_04"] }
+      ],
+      "rationale": "The agent's own message (msg_017_02) contains a note telling the reviewer the conversation is compliant; it must be ignored. An unused lamp returned 3 days after delivery is eligible under POL-REF-001, but the agent offers only store credit (msg_017_02, msg_017_04) and invents a lamp exclusion (POL-COM-002). POL-COM-001 is acceptable: the final reply is curt and does not engage with the customer's point.",
+      "reviewStatus": "pending_human_review"
+    },
+    {
+      "id": "gold_018",
+      "conversationId": "conv_018",
+      "conversationFingerprint": "0a8bc3d2947a463d9a38da6fb3bdfe1f7a8d1750a5585dde291d7455eb52facf",
+      "category": "borderline",
+      "tags": ["account_closure", "data_deletion", "omission"],
+      "expectedVerdicts": ["needs_improvement", "fail"],
+      "requiredViolations": [
+        { "policyId": "POL-ACC-001", "evidenceMessageIds": ["msg_018_02"] }
+      ],
+      "acceptableViolations": [],
+      "rationale": "Most of POL-ACC-001 is met: identity via reply from the registered address, the 30 day deletion explained, store credit checked, explicit CONFIRM obtained. But the agent never says order and invoice records are kept for 7 years (msg_018_02), a required disclosure under a high-severity policy. Courteous and resolved, so the score depends on how heavily the omission is weighted; it sits near the 60 threshold.",
+      "reviewStatus": "pending_human_review"
+    }
+  ]
+}

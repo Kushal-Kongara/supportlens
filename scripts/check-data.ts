@@ -10,8 +10,8 @@ let failures = 0;
 // 1. Seed data must validate.
 const conversations = loadConversations();
 console.log(`✓ Loaded and validated ${conversations.length} conversations`);
-if (conversations.length !== 10) {
-  console.error(`✗ Expected 10 conversations, got ${conversations.length}`);
+if (conversations.length !== 18) {
+  console.error(`✗ Expected 18 conversations, got ${conversations.length}`);
   failures++;
 }
 

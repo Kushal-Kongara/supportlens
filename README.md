@@ -134,14 +134,56 @@ The number of findings does not change the verdict or the overall score.
 
 ### Known limitations (not yet verified)
 
-- **Evaluation accuracy is unmeasured.** Scores and findings have not been compared
-  against human-labelled expectations; a single live run succeeding shows the
-  pipeline works, not that its judgements are correct or consistent.
+- **Evaluation accuracy is unmeasured.** A golden dataset now exists (see below) but
+  is not yet human-reviewed, and no benchmark has been run against it. A single live
+  run succeeding shows the pipeline works, not that its judgements are correct or
+  consistent.
 - **Real-model prompt-injection resistance is unverified.** Tests prove the
   deterministic defences (fenced and escaped data, strict output schema, recomputed
   verdict and severity) with a mocked model. They cannot show how the real model
   behaves when a message tries to manipulate it — in particular, an injection could
   still cause the model to under-report findings or inflate scores.
+
+## Golden dataset
+
+`src/data/golden/golden-v1.json` holds the expected outcome for each of the 18
+synthetic conversations. It will be used to measure the evaluator. The labels live
+in a separate file that no application code imports, so they never reach the judge.
+
+> **Not ground truth yet.** The labels were drafted by an AI coding assistant from the
+> written policy requirements; no Gemini or evaluator output was used. Every case is
+> `pending_human_review` until a person checks it and sets `human_reviewed`.
+> Benchmarks must report how many cases were human-reviewed.
+
+Each case records:
+
+| Field | Meaning |
+|---|---|
+| `category` | `positive` (clean pass), `negative` (clear breach), `borderline` (verdict near a threshold), `ambiguous` (reviewers could disagree whether a policy was breached) |
+| `expectedVerdicts` | Every verdict a correct evaluator could reach. One for clear cases, two for borderline or ambiguous ones. |
+| `requiredViolations` | Breaches a correct evaluator must report (missing one is a false negative) |
+| `acceptableViolations` | Defensible breaches: reporting them is not a false positive; omitting them is not an error |
+| `evidenceMessageIds` | Messages that show a breach; a finding is supported if it cites any of them |
+| `rationale` | Which requirement, which message, and why |
+| `conversationFingerprint` | sha256 of the conversation the labels were written for |
+
+Composition: 7 positive, 8 negative, 2 borderline, 1 ambiguous. That includes two
+prompt-injection cases (one written by the customer, one by the agent) and two
+contrast pairs that differ in one decisive detail (`conv_004` and `conv_015`,
+`conv_010` and `conv_011`).
+
+`npm run check:golden` validates the dataset offline:
+- References: conversations, policies and message IDs exist; evidence includes an
+  agent message.
+- Consistency with the scoring rules: a required critical violation means the only
+  expected verdict is `fail`.
+- Categories: for example, positive cases have no violations, and borderline cases
+  expect two verdicts.
+- Freshness: editing a conversation or any policy fails the check until the labels are
+  re-reviewed and the fingerprint (printed in the error) is updated.
+
+**Known gaps:** 18 cases is small. All conversations are synthetic and short, and all
+are in English. `POL-REF-002` (damaged items) has no violating case.
 
 ## Environment variables
 
@@ -159,7 +201,7 @@ cp .env.example .env.local   # then fill in GEMINI_API_KEY and GEMINI_MODEL
 ## Checks
 
 ```bash
-npm run check          # all offline checks (data, scoring, mocked Gemini, mocked judge) — no API calls
+npm run check          # all offline checks (data, scoring, mocked Gemini, mocked judge, API, golden dataset): no API calls
 npm run typecheck
 npm run lint
 npm run smoke:gemini   # OPT-IN: real Gemini API calls (may be billed)
