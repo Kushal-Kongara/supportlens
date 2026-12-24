@@ -10,12 +10,16 @@
     "typecheck": "tsc --noEmit",
     "check:data": "tsx scripts/check-data.ts",
     "check:evaluation": "tsx --test scripts/check-evaluation.ts",
-    "check": "npm run check:data && npm run check:evaluation"
+    "check": "npm run check:data && npm run check:evaluation && npm run check:gemini",
+    "check:gemini": "tsx --conditions=react-server --test scripts/check-gemini.ts",
+    "smoke:gemini": "tsx --conditions=react-server scripts/gemini-smoke.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

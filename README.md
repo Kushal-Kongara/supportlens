@@ -34,3 +34,21 @@ npm run lint     # lint the codebase
 ## Environment variables
 
 Secrets live in `.env.local` (git-ignored). Never commit real keys.
+
+```bash
+cp .env.example .env.local   # then fill in GEMINI_API_KEY and GEMINI_MODEL
+```
+
+| Variable | Purpose |
+|---|---|
+| `GEMINI_API_KEY` | Gemini API key (server-only) |
+| `GEMINI_MODEL` | Gemini model ID; list options with `npm run smoke:gemini -- --list-models` |
+
+## Checks
+
+```bash
+npm run check          # all offline checks (data, scoring, mocked Gemini) — no API calls
+npm run typecheck
+npm run lint
+npm run smoke:gemini   # OPT-IN: real Gemini API calls (may be billed)
+```
